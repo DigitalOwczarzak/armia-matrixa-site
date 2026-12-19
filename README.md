@@ -33,3 +33,6 @@ Zdjęcia produktów: `public/products/<slug>.png` (1080×1350). Logotypy partner
 
 ## Wideo hero
 `public/video/hero.mp4` + `hero.webm` (skompresowane z oryginału 1080p). Adres można zmienić w panelu (Odliczanie i strona).
+
+## Wdrożenie
+Produkcja: gałąź `main` -> Vercel (zespół Digital Owczarzak). Baza: Neon `armia-matrixa` (Frankfurt). Zmienne środowiskowe ustawiane w Vercelu.
