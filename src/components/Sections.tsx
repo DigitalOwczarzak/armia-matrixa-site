@@ -18,10 +18,10 @@ export const Rv = ({ children, d = 0, className = '' }: { children: ReactNode; d
 export function Head({ eyebrow, title, text, center = false, h1 = false }: { eyebrow: string; title: ReactNode; text?: ReactNode; center?: boolean; h1?: boolean }) {
   const T = h1 ? 'h1' : 'h2';
   return (
-    <div className={center ? 'center' : ''} style={{ marginBottom: 'clamp(28px, 4vw, 52px)' }}>
+    <div className={center ? 'center' : ''} style={{ marginBottom: 'clamp(22px, 3vw, 38px)' }}>
       <div className="eyebrow">{eyebrow}</div>
       <T className={h1 ? 'display' : 'h2'}>{title}</T>
-      {text && <p className="lead" style={{ marginTop: 20 }}>{text}</p>}
+      {text && <p className="lead" style={{ marginTop: 12 }}>{text}</p>}
     </div>
   );
 }

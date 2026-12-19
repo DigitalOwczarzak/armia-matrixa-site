@@ -3,7 +3,7 @@ import { Head, PageHero, Rv } from '@/components/Sections';
 import { TrainingForm } from '@/components/Forms';
 import { TRAINING_FORMS, TRAINING_LEVELS } from '@/content/site';
 
-export const metadata: Metadata = { title: 'Treningi personalne', description: 'Treningi personalne z Michałem „MATRIX” Królikiem: indywidualnie, w parze lub w małej grupie. Każdy poziom zaawansowania.' };
+export const metadata: Metadata = { title: 'Treningi', description: 'Treningi personalne z Michałem „MATRIX” Królikiem: indywidualnie, w parze lub w małej grupie. Każdy poziom zaawansowania.' };
 
 export default function Trening() {
   return (

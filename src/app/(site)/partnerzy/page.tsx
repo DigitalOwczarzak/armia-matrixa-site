@@ -5,7 +5,7 @@ import { Head, PageHero, PartnerLogo, Rv } from '@/components/Sections';
 import { getPartners } from '@/lib/content';
 import { PARTNER_GROUPS } from '@/content/site';
 
-export const metadata: Metadata = { title: 'Partnerzy', description: 'Ludzie, marki i kluby, które tworzą drogę MATRIXA i rozwój projektu ARMIA MATRIXA™.' };
+export const metadata: Metadata = { title: 'Wsparcie', description: 'Ludzie, marki i kluby, które tworzą drogę MATRIXA i rozwój projektu ARMIA MATRIXA™.' };
 
 export default async function Partnerzy() {
   const partners = await getPartners();

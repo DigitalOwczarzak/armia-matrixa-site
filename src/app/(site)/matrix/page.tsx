@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { JoinSection, PageHero, PhilosophySection, ReachStats, Rv, StorySection } from '@/components/Sections';
 import { TIMELINE } from '@/content/site';
 
-export const metadata: Metadata = { title: 'O mnie', description: 'Michał „MATRIX” Królik: 22-krotny Mistrz Polski w Kickboxingu i zawodnik FAME MMA. Historia, filozofia walki i droga do ARMII MATRIXA™.' };
+export const metadata: Metadata = { title: 'O nas', description: 'Michał „MATRIX” Królik: 22-krotny Mistrz Polski w Kickboxingu i zawodnik FAME MMA. Historia, filozofia walki i droga do ARMII MATRIXA™.' };
 
 export default function Matrix() {
   return (

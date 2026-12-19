@@ -21,23 +21,27 @@ export const ARMY_INSTAGRAM = 'https://www.instagram.com/armiamatrixa_pl/';
 export const BTS_YOUTUBE_ID = 'JG57p0nIDHo';
 
 export const NAV = [
-  { href: '/sklep', label: 'Sklep', shop: true },
-  { href: '/matrix', label: 'O mnie' },
+  { href: '/', label: 'Strona główna' },
+  { href: '/matrix', label: 'O nas' },
   { href: '/walki', label: 'Walki' },
-  { href: '/statystyki', label: 'Statystyki' },
-  { href: '/trening', label: 'Trening' },
-  { href: '/partnerzy', label: 'Partnerzy' },
+  { href: '/trening', label: 'Treningi' },
+  { href: '/partnerzy', label: 'Wsparcie' },
   { href: '/wspolpraca', label: 'Współpraca' },
-  { href: '/kontakt', label: 'Kontakt' },
+  { href: '/sklep', label: 'Sklep', shop: true },
+  { href: '/kontakt', label: 'Skontaktuj się z nami' },
 ];
+export const NAV_EXTRA = [{ href: '/statystyki', label: 'Statystyki' }, { href: '/faq', label: 'FAQ' }];
 
-export const TICKER = [
-  '🥊 22-KROTNY MISTRZ POLSKI W KICKBOXINGU',
-  '⚡ STYL WALKI: CIĄGŁA PRESJA I WYSOKIE TEMPO',
-  '🔥 KILKASET STOCZONYCH WALK NA NAJWYŻSZYM POZIOMIE',
-  '📦 INPOST PACZKOMATY · ODBIÓR OSOBISTY W KLUBIE SPARTAN CHORZÓW',
-  '🚀 DOŁĄCZ DO ARMII MATRIXA',
-  '🤝 WSPÓŁPRACUJ ZE MNĄ I POKAŻ SIĘ SZERSZEJ PUBLICZNOŚCI',
+export const TOPBAR = [
+  { i: 'trophy', t: '22-krotny Mistrz Polski w kickboxingu' },
+  { i: 'glove', t: 'FAME MMA: bilans 3–1' },
+  { i: 'flame', t: 'Najbliższa gala: 20.12.2026 · MOSIR Mysłowice' },
+  { i: 'bolt', t: 'Styl walki: ciągła presja i wysokie tempo' },
+  { i: 'box', t: 'Oficjalny sklep ARMIA MATRIXA™' },
+  { i: 'truck', t: 'InPost Paczkomaty · odbiór osobisty w klubie Spartan Chorzów' },
+  { i: 'card', t: 'Bezpieczne płatności online' },
+  { i: 'users', t: 'Dołącz do #TEAMMATRIX' },
+  { i: 'star', t: 'Ponad 110 tys. obserwujących w social mediach' },
 ];
 
 export const GALA = {

@@ -60,20 +60,20 @@ export function SocialDashboard({ channels, likes }: { channels: Ch[]; likes: nu
   const total = live.reduce((a, c) => a + c.value, 0);
   const max = Math.max(...live.map((c) => c.value), 1);
   return (
-    <div className="dash">
-      <div className="card dash-main">
+    <div className="sdash">
+      <div className="card sdash-main">
         <div className="eyebrow">Zasięgi · #TEAMMATRIX</div>
-        <div className="dash-total glowtext"><CountUp to={total} suffix="+" /></div>
+        <div className="sdash-total glowtext"><CountUp to={total} suffix="+" /></div>
         <p className="muted" style={{ margin: '4px 0 0' }}>obserwujących w mediach społecznościowych</p>
-        <div className="dash-likes"><b><CountUp to={likes} suffix="+" compact /></b><span>polubień treści</span></div>
+        <div className="sdash-likes"><b><CountUp to={likes} suffix="+" compact /></b><span>polubień treści</span></div>
         <Donut channels={live} total={total} />
       </div>
-      <div className="dash-bars">
+      <div className="sdash-bars">
         {channels.map((c) => (
-          <a key={c.key} className="card card-hover dash-ch" href={c.href} target="_blank" rel="noopener noreferrer">
-            <div className="dash-ch-top"><span className="num">{c.label}</span><span className="link-arrow" style={{ fontSize: 11 }}>Obserwuj →</span></div>
-            {c.value > 0 ? <b className="dash-n"><CountUp to={c.value} suffix="+" /></b> : <b className="dash-n dash-n-soon">Dołącz</b>}
-            <div className="dash-handle">{c.handle}</div>
+          <a key={c.key} className="card card-hover sdash-ch" href={c.href} target="_blank" rel="noopener noreferrer">
+            <div className="sdash-ch-top"><span className="num">{c.label}</span><span className="link-arrow" style={{ fontSize: 11 }}>Obserwuj →</span></div>
+            {c.value > 0 ? <b className="sdash-n"><CountUp to={c.value} suffix="+" /></b> : <b className="sdash-n sdash-n-soon">Dołącz</b>}
+            <div className="sdash-handle">{c.handle}</div>
             <div className="bar"><i className="bar-fill" style={{ ['--w' as string]: c.value > 0 ? `${Math.max(8, (c.value / max) * 100)}%` : '0%' }} /></div>
           </a>
         ))}

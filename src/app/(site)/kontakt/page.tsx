@@ -3,7 +3,7 @@ import { ContactForm } from '@/components/Forms';
 import { FaqSection, Head, PageHero, Rv } from '@/components/Sections';
 import { CONTACT_TOPICS, SOCIALS } from '@/content/site';
 
-export const metadata: Metadata = { title: 'Kontakt', description: 'Napisz do Michała „MATRIX” Królika: zamówienia, współpraca, sport, dropy i media.' };
+export const metadata: Metadata = { title: 'Skontaktuj się z nami', description: 'Napisz do Michała „MATRIX” Królika: zamówienia, współpraca, sport, dropy i media.' };
 
 const STEPS = [['01', 'Wyślij wiadomość', 'Wypełnij formularz i opisz konkretnie, czego potrzebujesz. Im więcej informacji, tym łatwiej odpowiedzieć.'], ['02', 'Analizuję zgłoszenie', 'Zapoznam się z wiadomością, sprawdzę temat i przygotuję odpowiedź dopasowaną do sprawy.'], ['03', 'Wracam z odpowiedzią', 'Odpowiem na wiadomość i ustalimy kolejne kroki, jeśli temat będzie wymagał dalszego działania.']];
 
