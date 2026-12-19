@@ -176,3 +176,5 @@ CREATE TABLE IF NOT EXISTS preorder_signups (
 
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS inpost_shipment_id text;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS inpost_status text;
+
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS replies jsonb NOT NULL DEFAULT '[]';

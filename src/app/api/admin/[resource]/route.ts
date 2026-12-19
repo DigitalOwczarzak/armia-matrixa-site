@@ -34,7 +34,14 @@ export async function GET(req: Request, { params }: Ctx) {
         ]);
         const recent = await q('SELECT number,name,status,total_cents,created_at FROM orders ORDER BY created_at DESC LIMIT 6');
         const daily = await q(`SELECT date_trunc('day', paid_at)::date AS d, sum(total_cents)::bigint AS cents FROM orders WHERE paid_at > now()-interval '30 days' AND status IN ('paid','packed','shipped','delivered') GROUP BY 1 ORDER BY 1`);
-        return json({ ok: true, orders: o, submissions: s, subscribers: sub?.n ?? 0, customers: c?.n ?? 0, recent, daily });
+        const PAID = "('paid','packed','shipped','delivered')";
+        const [byStatus, top, byKind, growth] = await Promise.all([
+          q(`SELECT status, count(*)::int AS n FROM orders GROUP BY status`),
+          q(`SELECT i->>'name' AS name, sum((i->>'qty')::int)::int AS qty, sum((i->>'qty')::int * (i->>'price_cents')::int)::bigint AS cents FROM orders, jsonb_array_elements(items) i WHERE status IN ${PAID} GROUP BY 1 ORDER BY 3 DESC LIMIT 6`).catch(() => []),
+          q(`SELECT kind, count(*)::int AS n, count(*) FILTER (WHERE status='nowe')::int AS new_n FROM submissions GROUP BY kind`),
+          one<Row>(`SELECT (SELECT count(*)::int FROM users WHERE role='customer' AND created_at > now()-interval '30 days') AS customers30, (SELECT count(*)::int FROM subscribers WHERE created_at > now()-interval '30 days') AS subs30, (SELECT coalesce(avg(total_cents),0)::int FROM orders WHERE status IN ${PAID}) AS aov`),
+        ]);
+        return json({ ok: true, orders: o, submissions: s, subscribers: sub?.n ?? 0, customers: c?.n ?? 0, recent, daily, byStatus, top, byKind, growth });
       }
       case 'orders': return json({ ok: true, rows: await q('SELECT * FROM orders ORDER BY created_at DESC LIMIT 300') });
       case 'products': return json({ ok: true, rows: await q('SELECT * FROM products ORDER BY sort, id') });
@@ -140,6 +147,34 @@ export async function POST(req: Request, { params }: Ctx) {
         await q('INSERT INTO audit_log (user_id, action, detail) VALUES ($1,$2,$3)', [admin.id, 'push_send', JSON.stringify({ mode: b.mode, ...r })]).catch(() => {});
         return json({ ok: true, ...r });
       }
+      case 'reply': {
+        const id = Number(b.id), body = str(b.body, 5000);
+        if (!Number.isInteger(id) || body.length < 3) return bad('Napisz treść odpowiedzi.');
+        const sub = await one<Row>('SELECT * FROM submissions WHERE id=$1', [id]);
+        if (!sub) return bad('Brak zgłoszenia.', 404);
+        const subject = str(b.subject, 150) || 'Odpowiedź na Twoją wiadomość · ARMIA MATRIXA™';
+        const sent = await sendMail({ to: sub.email, replyTo: process.env.MAIL_TO || 'kontakt@armiamatrixa.pl', subject, html: mailLayout('Odpowiedź na Twoją wiadomość', `<p>Cześć ${esc(String(sub.name).split(/\s+/)[0])},</p><p>${esc(body).replace(/\n/g, '<br>')}</p><p style="color:#7e97c8">Możesz odpisać na tę wiadomość.</p>`) });
+        const reply = { at: new Date().toISOString(), by: admin.name || admin.email, body, sent };
+        await q(`UPDATE submissions SET replies = replies || $1::jsonb, status = CASE WHEN status='nowe' THEN 'w toku' ELSE status END WHERE id=$2`, [JSON.stringify([reply]), id]);
+        await q('INSERT INTO audit_log (user_id, action, detail) VALUES ($1,$2,$3)', [admin.id, 'submission_reply', JSON.stringify({ id, sent })]).catch(() => {});
+        return json({ ok: true, sent });
+      }
+      case 'mailing': {
+        const subject = str(b.subject, 150), body = str(b.body, 8000);
+        if (subject.length < 3 || body.length < 10) return bad('Podaj temat i treść wiadomości.');
+        const aud = String(b.audience);
+        let rows: Row[] = [];
+        if (aud === 'subscribers') rows = await q(`SELECT DISTINCT lower(email) AS email FROM subscribers WHERE status='active'`);
+        else if (aud === 'customers') rows = await q(`SELECT DISTINCT lower(email) AS email FROM users WHERE role='customer' AND marketing AND email_verified_at IS NOT NULL`);
+        else return bad('Wybierz odbiorców.');
+        if (b.test) rows = [{ email: admin.email }];
+        if (rows.length > 500) return bad('Maksymalnie 500 odbiorców jednorazowo.');
+        const html = mailLayout(subject, `<p>${esc(body).replace(/\n/g, '<br>')}</p><p style="color:#7e97c8;font-size:12px">Dostajesz tę wiadomość, bo zapisałeś(-aś) się na informacje od ARMIA MATRIXA™. Aby się wypisać, odpowiedz na tę wiadomość.</p>`, b.cta ? { href: SITE.url + '/sklep', label: 'Odwiedź sklep' } : undefined);
+        let ok = 0;
+        for (let i = 0; i < rows.length; i += 8) ok += (await Promise.all(rows.slice(i, i + 8).map((r) => sendMail({ to: r.email, subject, html })))).filter(Boolean).length;
+        await q('INSERT INTO audit_log (user_id, action, detail) VALUES ($1,$2,$3)', [admin.id, 'mailing', JSON.stringify({ aud, total: rows.length, ok, test: Boolean(b.test) })]).catch(() => {});
+        return json({ ok: true, total: rows.length, sent: ok });
+      }
       case 'inpost': {
         if (!inpostConfigured()) return bad('InPost nie jest skonfigurowany (INPOST_API_TOKEN, INPOST_ORG_ID).');
         const o = await one<Row>('SELECT * FROM orders WHERE id=$1', [Number(b.id)]);
@@ -180,8 +215,16 @@ export async function PATCH(req: Request, { params }: Ctx) {
       const status = String(b.status);
       if (!ORDER_STATUS.includes(status)) return bad('Nieprawidłowy status.');
       const o = await one<Row>('UPDATE orders SET status=$1, tracking=$2, note=$3, paid_at=CASE WHEN $1=\'paid\' AND paid_at IS NULL THEN now() ELSE paid_at END WHERE id=$4 RETURNING *', [status, str(b.tracking, 60) || null, str(b.note, 500) || null, id]);
-      if (o && status === 'shipped' && b.notify) {
-        await sendMail({ to: o.email, subject: `Zamówienie ${o.number} wysłane · ARMIA MATRIXA™`, html: mailLayout('Paczka jest w drodze!', `<p>Twoje zamówienie <b>${esc(o.number)}</b> zostało nadane.${o.tracking ? ` Numer przesyłki: <b>${esc(o.tracking)}</b>.` : ''}</p>`, { href: `${SITE.url}/konto`, label: 'Moje zamówienia' }) });
+      const MSG: Record<string, [string, string, string]> = {
+        packed: ['spakowane', 'Zamówienie spakowane', 'Twoje zamówienie jest spakowane i czeka na nadanie.'],
+        shipped: ['wysłane', 'Paczka jest w drodze!', 'Twoje zamówienie zostało nadane.'],
+        delivered: ['dostarczone', 'Zamówienie dostarczone', 'Twoje zamówienie zostało dostarczone. Dziękujemy za wsparcie i do zobaczenia w #TEAMMATRIX!'],
+        cancelled: ['anulowane', 'Zamówienie anulowane', 'Twoje zamówienie zostało anulowane. W razie pytań odpowiedz na tę wiadomość.'],
+        refunded: ['zwrócone', 'Zwrot środków', 'Zwrot środków za zamówienie został zainicjowany. Księgowanie zależy od banku.'],
+      };
+      if (o && b.notify && MSG[status]) {
+        const [w, title, text] = MSG[status];
+        await sendMail({ to: o.email, subject: `Zamówienie ${o.number} ${w} · ARMIA MATRIXA™`, html: mailLayout(title, `<p>${text}</p><p>Numer zamówienia: <b>${esc(o.number)}</b>${o.tracking ? `<br>Numer przesyłki: <b>${esc(o.tracking)}</b>` : ''}</p>`, { href: `${SITE.url}/konto`, label: 'Moje zamówienia' }) });
       }
       await q("INSERT INTO audit_log (user_id, action, detail) VALUES ($1,'order_update',$2)", [admin.id, JSON.stringify({ id, status })]).catch(() => {});
       return json({ ok: true });

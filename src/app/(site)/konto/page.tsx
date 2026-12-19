@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AccountDashboard, type OrderRow } from '@/components/AccountDashboard';
+import { AccountDashboard, type MsgRow, type OrderRow } from '@/components/AccountDashboard';
 import { AuthPanel } from '@/components/AuthPanel';
 import { currentUser } from '@/lib/auth';
 import { isDbConfigured, q } from '@/lib/db';
@@ -18,5 +18,10 @@ export default async function Konto({ searchParams }: { searchParams: Promise<{ 
     orders = (await q('SELECT number,status,total_cents,created_at,tracking,shipping_method,locker,items FROM orders WHERE user_id=$1 OR lower(email)=lower($2) ORDER BY created_at DESC LIMIT 50', [user.id, user.email]).catch(() => []))
       .map((o) => ({ ...o, created_at: new Date(o.created_at).toISOString() })) as OrderRow[];
   }
-  return <AccountDashboard user={{ name: user.name, email: user.email, phone: user.phone ?? '', marketing: user.marketing }} orders={orders} />;
+  let msgs: MsgRow[] = [];
+  if (isDbConfigured()) {
+    msgs = (await q('SELECT id,kind,status,payload,replies,created_at FROM submissions WHERE lower(email)=lower($1) ORDER BY created_at DESC LIMIT 30', [user.email]).catch(() => []))
+      .map((m) => ({ ...m, created_at: new Date(m.created_at).toISOString() })) as MsgRow[];
+  }
+  return <AccountDashboard user={{ name: user.name, email: user.email, phone: user.phone ?? '', marketing: user.marketing }} orders={orders} msgs={msgs} />;
 }

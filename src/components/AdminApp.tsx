@@ -6,7 +6,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { DEFAULT_SETTINGS, money } from '@/content/shop';
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const TABS = [['dash', 'Przegląd'], ['orders', 'Zamówienia'], ['products', 'Produkty'], ['settings', 'Odliczanie i strona'], ['submissions', 'Zgłoszenia'], ['partners', 'Partnerzy'], ['push', 'Push i aplikacja'], ['subscribers', 'Lista e-mail'], ['customers', 'Klienci'], ['security', 'Bezpieczeństwo']] as const;
+const TABS = [['dash', 'Przegląd'], ['orders', 'Zamówienia'], ['products', 'Produkty'], ['settings', 'Odliczanie i strona'], ['submissions', 'Zgłoszenia'], ['partners', 'Partnerzy'], ['push', 'Push i aplikacja'], ['subscribers', 'Lista e-mail'], ['mailing', 'Mailing'], ['customers', 'Klienci'], ['security', 'Bezpieczeństwo']] as const;
 type Tab = (typeof TABS)[number][0];
 const ORDER_STATUS: Record<string, [string, string]> = { pending: ['Oczekuje', 'warn'], paid: ['Opłacone', 'ok'], packed: ['Spakowane', 'blue'], shipped: ['Wysłane', 'blue'], delivered: ['Dostarczone', 'ok'], cancelled: ['Anulowane', 'bad'], refunded: ['Zwrócone', 'bad'] };
 
@@ -47,6 +47,7 @@ export function AdminApp({ admin }: { admin: { email: string; name: string } }) 
         {tab === 'partners' && <Partners say={say} />}
         {tab === 'push' && <PushPanel say={say} />}
         {tab === 'subscribers' && <Subscribers say={say} />}
+        {tab === 'mailing' && <Mailing say={say} />}
         {tab === 'customers' && <Customers />}
         {tab === 'security' && <Security say={say} />}
       </div>
@@ -86,6 +87,17 @@ function Dashboard() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}><h2 className="h3">Przychód · 30 dni</h2><span className="muted">{money(s.daily.reduce((a: number, d: Row) => a + Number(d.cents), 0))}</span></div>
           <Bars data={s.daily} />
         </div>
+        <div className="kpis">
+          <div className="card kpi"><small>Średnia wartość zamówienia</small><b>{money(s.growth?.aov ?? 0)}</b></div>
+          <div className="card kpi"><small>Nowi klienci · 30 dni</small><b>{s.growth?.customers30 ?? 0}</b></div>
+          <div className="card kpi"><small>Nowi zapisani · 30 dni</small><b>{s.growth?.subs30 ?? 0}</b></div>
+          <div className="card kpi"><small>Oczekują na płatność</small><b>{s.orders.pending}</b></div>
+        </div>
+        <div className="grid g3" style={{ marginBottom: 26 }}>
+          <div className="card"><h2 className="h3" style={{ marginBottom: 12 }}>Zamówienia wg statusu</h2><Hbars rows={(s.byStatus ?? []).map((r: Row) => [ORDER_STATUS[r.status]?.[0] ?? r.status, r.n])} /></div>
+          <div className="card"><h2 className="h3" style={{ marginBottom: 12 }}>Najlepsze produkty</h2><Hbars rows={(s.top ?? []).map((r: Row) => [r.name, Number(r.cents), money(Number(r.cents)) + ' · ' + r.qty + ' szt.'])} /></div>
+          <div className="card"><h2 className="h3" style={{ marginBottom: 12 }}>Zgłoszenia wg typu</h2><Hbars rows={(s.byKind ?? []).map((r: Row) => [({ kontakt: 'Kontakt', wspolpraca: 'Współpraca', trening: 'Treningi' } as Row)[r.kind] ?? r.kind, r.n, r.n + ' (nowe: ' + r.new_n + ')'])} /></div>
+        </div>
         <h2 className="h3" style={{ margin: '10px 0 14px' }}>Ostatnie zamówienia</h2>
         <div className="tbl-wrap"><table className="tbl"><thead><tr><th>Numer</th><th>Klient</th><th>Status</th><th>Kwota</th><th>Data</th></tr></thead><tbody>
           {s.recent.length === 0 && <tr><td colSpan={5} className="muted">Brak zamówień.</td></tr>}
@@ -94,6 +106,12 @@ function Dashboard() {
       </>)}
     </>
   );
+}
+
+function Hbars({ rows }: { rows: [string, number, string?][] }) {
+  const max = Math.max(1, ...rows.map((r) => r[1]));
+  if (!rows.length) return <p className="muted" style={{ margin: 0 }}>Brak danych.</p>;
+  return <div style={{ display: 'grid', gap: 10 }}>{rows.map(([l, v, t]) => <div key={l}><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, gap: 8 }}><span>{l}</span><b>{t ?? v}</b></div><div className="bar"><i className="bar-fill on" style={{ ['--w' as string]: `${Math.max(4, (v / max) * 100)}%` }} /></div></div>)}</div>;
 }
 
 function Bars({ data }: { data: Row[] }) {
@@ -135,7 +153,7 @@ function Orders({ say }: { say: (t: string) => void }) {
             <td>{o.shipping_method === 'inpost' ? `InPost ${o.locker}` : 'Odbiór: Spartan'}{o.tracking && <><br /><small className="muted">{o.tracking}</small></>}</td>
             <td><span className={'badge ' + ORDER_STATUS[o.status]?.[1]}>{ORDER_STATUS[o.status]?.[0]}</span></td>
             <td>{money(o.total_cents)}</td><td>{fmt(o.created_at)}</td>
-            <td><button className="btn btn-sm" onClick={() => setOpen(o)}>Edytuj</button></td>
+            <td style={{ whiteSpace: 'nowrap' }}><button className="btn btn-sm" onClick={() => setOpen(o)}>Edytuj</button> <a className="btn btn-sm" href={`/api/dokument/${o.number}`} target="_blank" rel="noopener noreferrer">Dokument</a></td>
           </tr>))}
       </tbody></table></div>
       {open && (
@@ -144,7 +162,7 @@ function Orders({ say }: { say: (t: string) => void }) {
             <div className="field"><label>Status</label><select name="status" defaultValue={open.status}>{Object.entries(ORDER_STATUS).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select></div>
             <div className="field"><label>Numer przesyłki</label><input name="tracking" defaultValue={open.tracking ?? ''} maxLength={60} /></div>
             <div className="field"><label>Notatka (wewnętrzna)</label><textarea name="note" defaultValue={open.note ?? ''} style={{ minHeight: 90 }} maxLength={500} /></div>
-            <label className="check"><input type="checkbox" name="notify" /><span>Wyślij klientowi e-mail o wysyłce (działa przy statusie „Wysłane”).</span></label>
+            <label className="check"><input type="checkbox" name="notify" /><span>Wyślij klientowi e-mail o zmianie statusu (spakowane, wysłane, dostarczone, anulowane, zwrot).</span></label>
             <button className="btn btn-primary">Zapisz</button>
           </form>
           {open.shipping_method === 'inpost' && (
@@ -268,26 +286,81 @@ function Settings({ say }: { say: (t: string) => void }) {
 
 function Submissions({ say }: { say: (t: string) => void }) {
   const { rows, err, load } = useRows('submissions');
+  const [kind, setKind] = useState(''); const [st, setSt] = useState('');
+  const [reply, setReply] = useState<Row | null>(null);
   const setStatus = async (id: number, status: string) => { const { ok } = await api('submissions', 'PATCH', { id, status }); if (ok) load(); };
   const del = async (id: number) => { if (!confirm('Usunąć zgłoszenie?')) return; const { ok } = await api('submissions', 'DELETE', undefined, `?id=${id}`); if (ok) { say('Usunięto'); load(); } };
+  const send = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget).entries());
+    const { ok, j } = await api('reply', 'POST', { id: reply!.id, subject: f.subject, body: f.body });
+    if (ok) { say(j.sent ? 'Odpowiedź wysłana e-mailem' : 'Zapisano (e-mail nie został wysłany: brak konfiguracji Resend)'); setReply(null); load(); } else say(j.message || 'Błąd');
+  };
+  const KIND: Row = { kontakt: 'Kontakt', wspolpraca: 'Współpraca', trening: 'Trening' };
+  const shown = (rows ?? []).filter((s) => (!kind || s.kind === kind) && (!st || s.status === st));
+  const cnt = (v: string) => (rows ?? []).filter((s) => s.status === v).length;
   return (
     <>
-      <Title sub="Kontakt, współpraca i treningi personalne">Zgłoszenia</Title><Err e={err} />
+      <Title sub="Wszystkie formularze w jednym miejscu: filtruj, odpowiadaj z panelu i zmieniaj statusy">Zgłoszenia</Title><Err e={err} />
+      <div className="kpis"><div className="card kpi"><small>Nowe</small><b>{cnt('nowe')}</b></div><div className="card kpi"><small>W toku</small><b>{cnt('w toku')}</b></div><div className="card kpi"><small>Zrobione</small><b>{cnt('zrobione')}</b></div><div className="card kpi"><small>Wszystkie</small><b>{(rows ?? []).length}</b></div></div>
+      <div className="toolbar">
+        <select className="inp" style={{ width: 200 }} value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Typ"><option value="">Wszystkie typy</option>{Object.entries(KIND).map(([k, l]) => <option key={k} value={k}>{l as string}</option>)}</select>
+        <select className="inp" style={{ width: 200 }} value={st} onChange={(e) => setSt(e.target.value)} aria-label="Status"><option value="">Wszystkie statusy</option><option>nowe</option><option>w toku</option><option>zrobione</option></select>
+      </div>
       <div className="grid">
-        {rows && rows.length === 0 && <div className="notice">Brak zgłoszeń.</div>}
-        {(rows ?? []).map((s) => (
+        {rows && shown.length === 0 && <div className="notice">Brak zgłoszeń.</div>}
+        {shown.map((s) => (
           <div className="card" key={s.id}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-              <div><span className="tag blue">{s.kind}</span> <b style={{ marginLeft: 8 }}>{s.name}</b> <a href={`mailto:${s.email}`} className="muted" style={{ marginLeft: 8 }}>{s.email}</a>{s.phone && <span className="muted"> · {s.phone}</span>}</div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><small className="muted">{fmt(s.created_at)}</small>
+              <div><span className="tag blue">{KIND[s.kind] ?? s.kind}</span> <b style={{ marginLeft: 8 }}>{s.name}</b> <a href={`mailto:${s.email}`} className="muted" style={{ marginLeft: 8 }}>{s.email}</a>{s.phone && <span className="muted"> · {s.phone}</span>}</div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><small className="muted">{fmt(s.created_at)}</small>
                 <select className="inp" style={{ minHeight: 38, width: 130, padding: '6px 12px' }} value={s.status} onChange={(e) => setStatus(s.id, e.target.value)}><option>nowe</option><option>w toku</option><option>zrobione</option></select>
+                <button className="btn btn-sm btn-primary" onClick={() => setReply(s)}>Odpowiedz</button>
                 <button className="rm" onClick={() => del(s.id)}>Usuń</button></div>
             </div>
             <dl style={{ margin: '14px 0 0', display: 'grid', gridTemplateColumns: 'minmax(120px,auto) 1fr', gap: '6px 16px', fontSize: 14 }}>
               {Object.entries(s.payload as Record<string, string>).map(([k, val]) => <><dt className="muted" key={k + 'k'}>{k}</dt><dd key={k + 'v'} style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{val}</dd></>)}
             </dl>
+            {(s.replies as Row[] | undefined)?.length ? <div style={{ marginTop: 16, borderTop: '1px solid var(--line)', paddingTop: 12, display: 'grid', gap: 8 }}>{(s.replies as Row[]).map((r, i) => <div key={i} className="notice ok" style={{ margin: 0 }}><small className="muted">{fmt(r.at)} · {r.by} · {r.sent ? 'wysłano e-mailem' : 'tylko zapis'}</small><div style={{ whiteSpace: 'pre-wrap' }}>{r.body}</div></div>)}</div> : null}
           </div>))}
       </div>
+      {reply && (
+        <Modal title={`Odpowiedź dla: ${reply.name}`} onClose={() => setReply(null)}>
+          <form className="form" onSubmit={send}>
+            <div className="field"><label>Do</label><input value={reply.email} disabled /></div>
+            <div className="field"><label>Temat</label><input name="subject" defaultValue="Odpowiedź na Twoją wiadomość · ARMIA MATRIXA™" maxLength={150} /></div>
+            <div className="field"><label>Treść</label><textarea name="body" required minLength={3} maxLength={5000} style={{ minHeight: 180 }} /></div>
+            <button className="btn btn-primary">Wyślij odpowiedź</button>
+          </form>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+function Mailing({ say }: { say: (t: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const go = async (e: React.FormEvent<HTMLFormElement>, test: boolean) => {
+    e.preventDefault();
+    const form = e.currentTarget.form ?? e.currentTarget;
+    const f = Object.fromEntries(new FormData(form as HTMLFormElement).entries());
+    if (!test && !confirm('Wysłać wiadomość do wybranej grupy odbiorców?')) return;
+    setBusy(true);
+    const { ok, j } = await api('mailing', 'POST', { ...f, cta: f.cta === 'on', test });
+    setBusy(false);
+    say(ok ? `Wysłano ${j.sent} z ${j.total} wiadomości` : j.message || 'Błąd');
+  };
+  return (
+    <>
+      <Title sub="Wiadomości do zapisanych na start dropu lub klientów ze zgodą marketingową">Mailing</Title>
+      <form className="card form" style={{ maxWidth: 760 }} onSubmit={(e) => go(e, false)}>
+        <div className="field"><label>Odbiorcy</label><select name="audience" defaultValue="subscribers"><option value="subscribers">Zapisani na powiadomienie o starcie (aktywni)</option><option value="customers">Klienci ze zgodą marketingową</option></select></div>
+        <div className="field"><label>Temat</label><input name="subject" required minLength={3} maxLength={150} /></div>
+        <div className="field"><label>Treść</label><textarea name="body" required minLength={10} maxLength={8000} style={{ minHeight: 200 }} /></div>
+        <label className="check"><input type="checkbox" name="cta" defaultChecked /><span>Dodaj przycisk „Odwiedź sklep”.</span></label>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><button type="button" className="btn" disabled={busy} onClick={(e) => go(e as unknown as React.FormEvent<HTMLFormElement>, true)}>Wyślij test do siebie</button><button className="btn btn-primary" disabled={busy}>{busy ? 'Wysyłam…' : 'Wyślij do odbiorców'}</button></div>
+        <p className="muted" style={{ fontSize: 13, margin: 0 }}>Wymaga skonfigurowanego Resend. Do jednej wysyłki maksymalnie 500 odbiorców.</p>
+      </form>
     </>
   );
 }

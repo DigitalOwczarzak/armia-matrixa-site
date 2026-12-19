@@ -8,9 +8,19 @@ import { money } from '@/content/shop';
 export type OrderRow = { number: string; status: string; total_cents: number; created_at: string; tracking: string | null; shipping_method: string; locker: string | null; items: { name: string; size: string; qty: number }[] };
 const STATUS: Record<string, [string, string]> = { pending: ['Oczekuje na płatność', 'warn'], paid: ['Opłacone', 'ok'], packed: ['Spakowane', 'blue'], shipped: ['Wysłane', 'blue'], delivered: ['Dostarczone', 'ok'], cancelled: ['Anulowane', 'bad'], refunded: ['Zwrócone', 'bad'] };
 
-export function AccountDashboard({ user, orders }: { user: { name: string; email: string; phone: string; marketing: boolean }; orders: OrderRow[] }) {
+export type MsgRow = { id: number; kind: string; status: string; payload: Record<string, string>; replies: { at: string; by: string; body: string }[]; created_at: string };
+const STEPS = [['paid', 'Opłacone'], ['packed', 'Spakowane'], ['shipped', 'Wysłane'], ['delivered', 'Dostarczone']];
+const KIND: Record<string, string> = { kontakt: 'Kontakt', wspolpraca: 'Współpraca', trening: 'Trening' };
+
+function Timeline({ status }: { status: string }) {
+  if (['cancelled', 'refunded', 'pending'].includes(status)) return null;
+  const idx = STEPS.findIndex(([k]) => k === status);
+  return <div className="winloss" style={{ margin: '14px 0 4px' }} aria-label="Postęp zamówienia">{STEPS.map(([k, l], i) => <i key={k} className={i <= idx ? 'w' : ''} style={i > idx ? { color: 'var(--muted)' } : undefined}>{l}</i>)}</div>;
+}
+
+export function AccountDashboard({ user, orders, msgs = [] }: { user: { name: string; email: string; phone: string; marketing: boolean }; orders: OrderRow[]; msgs?: MsgRow[] }) {
   const router = useRouter();
-  const [tab, setTab] = useState<'orders' | 'data' | 'pw'>('orders');
+  const [tab, setTab] = useState<'orders' | 'msgs' | 'data' | 'pw'>('orders');
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -32,6 +42,7 @@ export function AccountDashboard({ user, orders }: { user: { name: string; email
       <aside className="side">
         <Link href="/" className="mlogo" aria-label="Strona główna"><Logo name="am-mark" /></Link>
         <button className={'sl' + (tab === 'orders' ? ' on' : '')} style={tab === 'orders' ? { background: 'var(--blue)', color: '#fff' } : undefined} onClick={() => { setTab('orders'); setMsg(null); }}>Moje zamówienia</button>
+        <button className="sl" style={tab === 'msgs' ? { background: 'var(--blue)', color: '#fff' } : undefined} onClick={() => { setTab('msgs'); setMsg(null); }}>Moje wiadomości{msgs.length ? ` (${msgs.length})` : ''}</button>
         <button className="sl" style={tab === 'data' ? { background: 'var(--blue)', color: '#fff' } : undefined} onClick={() => { setTab('data'); setMsg(null); }}>Dane konta</button>
         <button className="sl" style={tab === 'pw' ? { background: 'var(--blue)', color: '#fff' } : undefined} onClick={() => { setTab('pw'); setMsg(null); }}>Zmiana hasła</button>
         <div className="sp" />
@@ -49,9 +60,22 @@ export function AccountDashboard({ user, orders }: { user: { name: string; email
                 <div><b style={{ fontSize: 18 }}>{o.number}</b><div className="muted" style={{ fontSize: 13 }}>{new Date(o.created_at).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw' })}</div></div>
                 <span className={'badge ' + STATUS[o.status]?.[1]}>{STATUS[o.status]?.[0] ?? o.status}</span>
               </div>
+              <Timeline status={o.status} />
               <ul className="list-check" style={{ margin: '16px 0' }}>{o.items.map((i, k) => <li key={k}>{i.name}{i.size ? ` (${i.size})` : ''} × {i.qty}</li>)}</ul>
               <div className="muted" style={{ fontSize: 14 }}>{o.shipping_method === 'inpost' ? `Paczkomat InPost: ${o.locker}` : 'Odbiór osobisty: klub Spartan Chorzów'}{o.tracking ? ` · numer przesyłki: ${o.tracking}` : ''}</div>
               <div className="sumrow total"><span>Razem</span><span>{money(o.total_cents)}</span></div>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}><a className="btn btn-sm" href={`/api/dokument/${o.number}`} target="_blank" rel="noopener noreferrer">Potwierdzenie / drukuj</a><Link className="btn btn-sm" href="/kontakt">Zapytaj o zamówienie</Link></div>
+            </div>))}
+          </div>
+        ))}
+        {tab === 'msgs' && (msgs.length === 0 ? (
+          <div className="notice">Nie wysyłałeś jeszcze wiadomości. <Link href="/kontakt" className="link-arrow" style={{ marginLeft: 8 }}>Napisz do nas →</Link></div>
+        ) : (
+          <div className="grid">{msgs.map((m) => (
+            <div className="card" key={m.id}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><span className="tag blue">{KIND[m.kind] ?? m.kind}</span><small className="muted">{new Date(m.created_at).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw' })} · status: {m.status}</small></div>
+              <p style={{ whiteSpace: 'pre-wrap', margin: '12px 0 0' }}>{m.payload['Wiadomość'] ?? ''}</p>
+              {m.replies?.map((r, i) => <div className="notice ok" key={i} style={{ marginTop: 12 }}><small className="muted">Odpowiedź · {new Date(r.at).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw' })}</small><div style={{ whiteSpace: 'pre-wrap' }}>{r.body}</div></div>)}
             </div>))}
           </div>
         ))}
