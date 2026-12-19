@@ -9,7 +9,9 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/migrate.mjs"
   },
-  "engines": { "node": ">=22.15.0" },
+  "engines": {
+    "node": ">=22.15.0"
+  },
   "dependencies": {
     "@fontsource-variable/montserrat": "^5.2.8",
     "jose": "^6.2.13",
@@ -17,7 +19,8 @@
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -25,6 +28,7 @@
     "@types/qrcode": "^1.5.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@types/web-push": "^3.6.4",
     "typescript": "^5.9.0"
   }
 }

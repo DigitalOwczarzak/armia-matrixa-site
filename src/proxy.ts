@@ -21,4 +21,4 @@ export default function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|logos/|img/|products/|video/).*)'] };
+export const config = { matcher: ['/((?!_next/static|sw.js|icons/|_next/image|favicon.ico|logos/|img/|products/|video/).*)'] };

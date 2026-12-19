@@ -150,3 +150,29 @@ CREATE TABLE IF NOT EXISTS audit_log (
   ip text,
   at timestamptz NOT NULL DEFAULT now()
 );
+
+-- ─── Push, zapisy na pre-order, przesyłki ───
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id bigserial PRIMARY KEY,
+  user_id bigint REFERENCES users(id) ON DELETE CASCADE,
+  endpoint text NOT NULL UNIQUE,
+  p256dh text NOT NULL,
+  auth text NOT NULL,
+  ua text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_ok_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS push_subscriptions_user ON push_subscriptions (user_id);
+
+-- Kolejność zapisu = kolejność powiadomienia (id rośnie). Jeden zapis na konto i na dany drop.
+CREATE TABLE IF NOT EXISTS preorder_signups (
+  id bigserial PRIMARY KEY,
+  user_id bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  drop_key text NOT NULL DEFAULT 'next',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  notified_at timestamptz,
+  UNIQUE (user_id, drop_key)
+);
+
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS inpost_shipment_id text;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS inpost_status text;

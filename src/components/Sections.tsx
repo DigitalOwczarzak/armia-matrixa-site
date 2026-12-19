@@ -4,6 +4,7 @@ import { BOX_TIMELINE, BTS_YOUTUBE_ID, FAQ_MAIN, FIGHTS, GALA, PHILOSOPHY, REACH
 import type { SiteSettings } from '@/content/shop';
 import { Countdown } from '@/components/Countdown';
 import { NotifyForm } from '@/components/Forms';
+import { PreorderSignup } from '@/components/PreorderSignup';
 import { Accordion } from '@/components/Accordion';
 import { Logo } from '@/components/Logo';
 
@@ -38,7 +39,7 @@ export function Hero({ settings, nextDropAt, shopOpen }: { settings: SiteSetting
   return (
     <section className="hero">
       <div className="hero-media" aria-hidden="true">
-        {settings.hero_video ? <video src={settings.hero_video} poster={settings.hero_image || undefined} autoPlay muted loop playsInline /> : settings.hero_image ? <img src={settings.hero_image} alt="" /> : null}
+        {settings.hero_video ? <video poster={settings.hero_image || undefined} autoPlay muted loop playsInline preload="metadata" disablePictureInPicture>{settings.hero_video === '/video/hero.mp4' && <source src="/video/hero.webm" type="video/webm" />}<source src={settings.hero_video} type="video/mp4" /></video> : settings.hero_image ? <img src={settings.hero_image} alt="" /> : null}
       </div>
       <div className="beam" aria-hidden="true" />
       <div className="wrap hero-in">
@@ -111,11 +112,11 @@ export function ShopCountdown({ settings, nextDropAt, shopOpen }: { settings: Si
                 <h2 className="h2">{settings.next_drop_title}: <span className="glowtext">odliczanie</span></h2>
                 <p className="lead" style={{ margin: '18px auto 34px' }}>{settings.next_drop_text}<br /><b style={{ color: 'var(--text)' }}>{formatDrop(settings.next_drop_at)}</b></p>
                 <Countdown target={nextDropAt} big doneText="Sprzedaż ruszyła!" />
-                <div style={{ maxWidth: 520, margin: '34px auto 0', textAlign: 'left' }}><NotifyForm source="odliczanie" /></div>
               </>
             )}
           </div>
         </Rv>
+        {!shopOpen && <Rv d={0.1}><div style={{ marginTop: 28 }}><PreorderSignup dropLabel={formatDrop(settings.next_drop_at) + '.'} /></div></Rv>}
       </div>
     </section>
   );

@@ -35,7 +35,11 @@ export function AuthPanel({ notice }: { notice?: { kind: 'ok' | 'err'; text: str
     const { ok, j } = await post(mode === 'login' ? '/api/auth/login' : mode === 'register' ? '/api/auth/register' : '/api/auth/reset', body);
     setBusy(false);
     if (!ok) return setMsg({ kind: 'err', text: j.message || 'Coś poszło nie tak. Spróbuj ponownie.' });
-    if (mode === 'login') { router.refresh(); return; }
+    if (mode === 'login') {
+      const nx = new URLSearchParams(window.location.search).get('next');
+      if (nx && /^\/[a-z0-9\-\/]*$/i.test(nx)) router.push(nx); else router.refresh();
+      return;
+    }
     if (mode === 'register') return setMsg({ kind: 'ok', text: j.verified ? 'Konto utworzone. Możesz się zalogować.' : 'Konto utworzone. Wysłaliśmy link potwierdzający na Twój e-mail.' });
     setMsg({ kind: 'ok', text: 'Jeśli konto istnieje, wysłaliśmy link do ustawienia nowego hasła.' });
   };

@@ -23,7 +23,9 @@ export default function Regulamin() {
         <p>Konsument ma prawo odstąpić od umowy w terminie 14 dni od otrzymania towaru, z zastrzeżeniem wyjątków przewidzianych w przepisach. Reklamacje należy zgłaszać na adres kontakt@armiamatrixa.pl. Szczegóły i wzór formularza: {TODO}.</p>
         <h2>6. Konto klienta</h2>
         <p>Rejestracja jest dobrowolna. Konto pozwala śledzić zamówienia i zapisać dane do kolejnych zakupów. Hasła są przechowywane wyłącznie w postaci haszowanej.</p>
-        <h2>7. Postanowienia końcowe</h2>
+        <h2>7. Zapis na pre-order i powiadomienia</h2>
+        <p>Zapis na powiadomienie o starcie pre-orderu jest bezpłatny, wymaga konta i włączonych powiadomień push. Zapisani otrzymują powiadomienie w kolejności zapisu. Zapis nie rezerwuje produktów ani nie gwarantuje zakupu, a liczba sztuk w dropie jest ograniczona.</p>
+        <h2>8. Postanowienia końcowe</h2>
         <p>W sprawach nieuregulowanych stosuje się prawo polskie. Regulamin może być zmieniany; zmiany nie dotyczą zamówień złożonych wcześniej.</p>
       </div></section>
     </>

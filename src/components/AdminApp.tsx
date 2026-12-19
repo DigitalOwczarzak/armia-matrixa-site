@@ -6,7 +6,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { money } from '@/content/shop';
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const TABS = [['dash', 'Przegląd'], ['orders', 'Zamówienia'], ['products', 'Produkty'], ['settings', 'Odliczanie i strona'], ['submissions', 'Zgłoszenia'], ['partners', 'Partnerzy'], ['subscribers', 'Powiadomienia'], ['customers', 'Klienci'], ['security', 'Bezpieczeństwo']] as const;
+const TABS = [['dash', 'Przegląd'], ['orders', 'Zamówienia'], ['products', 'Produkty'], ['settings', 'Odliczanie i strona'], ['submissions', 'Zgłoszenia'], ['partners', 'Partnerzy'], ['push', 'Push i aplikacja'], ['subscribers', 'Lista e-mail'], ['customers', 'Klienci'], ['security', 'Bezpieczeństwo']] as const;
 type Tab = (typeof TABS)[number][0];
 const ORDER_STATUS: Record<string, [string, string]> = { pending: ['Oczekuje', 'warn'], paid: ['Opłacone', 'ok'], packed: ['Spakowane', 'blue'], shipped: ['Wysłane', 'blue'], delivered: ['Dostarczone', 'ok'], cancelled: ['Anulowane', 'bad'], refunded: ['Zwrócone', 'bad'] };
 
@@ -18,7 +18,7 @@ async function api(resource: string, method = 'GET', body?: unknown, qs = '') {
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw', dateStyle: 'short', timeStyle: 'short' }) : '—');
 const toLocalInput = (iso: string | null) => { if (!iso) return ''; const d = new Date(iso); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 
-export function AdminApp({ admin }: { admin: { email: string } }) {
+export function AdminApp({ admin }: { admin: { email: string; name: string } }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('dash');
   const [toast, setToast] = useState('');
@@ -35,12 +35,17 @@ export function AdminApp({ admin }: { admin: { email: string } }) {
         <button className="sl" onClick={logout}>Wyloguj ({admin.email.split('@')[0]})</button>
       </aside>
       <div className="dash-main">
+        <div className="atop">
+          <div><small className="live"><i />Dane na żywo</small><div className="hello">Cześć, <b>{admin.name.split(' ')[0] || 'Admin'}</b></div></div>
+          <a className="btn btn-sm" href="/" target="_blank" rel="noreferrer">Podgląd strony ↗</a>
+        </div>
         {tab === 'dash' && <Dashboard />}
         {tab === 'orders' && <Orders say={say} />}
         {tab === 'products' && <Products say={say} />}
         {tab === 'settings' && <Settings say={say} />}
         {tab === 'submissions' && <Submissions say={say} />}
         {tab === 'partners' && <Partners say={say} />}
+        {tab === 'push' && <PushPanel say={say} />}
         {tab === 'subscribers' && <Subscribers say={say} />}
         {tab === 'customers' && <Customers />}
         {tab === 'security' && <Security say={say} />}
@@ -77,6 +82,10 @@ function Dashboard() {
           <div className="card kpi"><small>Zapisani na start</small><b>{s.subscribers}</b></div>
           <div className="card kpi"><small>Klienci z kontem</small><b>{s.customers}</b></div>
         </div>
+        <div className="card" style={{ marginBottom: 26 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}><h2 className="h3">Przychód · 30 dni</h2><span className="muted">{money(s.daily.reduce((a: number, d: Row) => a + Number(d.cents), 0))}</span></div>
+          <Bars data={s.daily} />
+        </div>
         <h2 className="h3" style={{ margin: '10px 0 14px' }}>Ostatnie zamówienia</h2>
         <div className="tbl-wrap"><table className="tbl"><thead><tr><th>Numer</th><th>Klient</th><th>Status</th><th>Kwota</th><th>Data</th></tr></thead><tbody>
           {s.recent.length === 0 && <tr><td colSpan={5} className="muted">Brak zamówień.</td></tr>}
@@ -84,6 +93,19 @@ function Dashboard() {
         </tbody></table></div>
       </>)}
     </>
+  );
+}
+
+function Bars({ data }: { data: Row[] }) {
+  const days = Array.from({ length: 30 }, (_, i) => { const d = new Date(Date.now() - (29 - i) * 864e5); return d.toISOString().slice(0, 10); });
+  const m = Object.fromEntries(data.map((d) => [String(d.d).slice(0, 10), Number(d.cents)]));
+  const vals = days.map((d) => m[d] ?? 0);
+  const max = Math.max(1, ...vals);
+  return (
+    <svg viewBox="0 0 300 90" preserveAspectRatio="none" style={{ width: '100%', height: 140, marginTop: 14 }} role="img" aria-label="Wykres przychodu z 30 dni">
+      {[0, 1, 2, 3].map((i) => <line key={i} x1="0" x2="300" y1={8 + i * 24} y2={8 + i * 24} stroke="var(--line)" strokeWidth=".5" vectorEffect="non-scaling-stroke" />)}
+      {vals.map((v, i) => { const h = (v / max) * 72; return <rect key={i} x={i * 10 + 1.5} y={80 - h} width="7" height={Math.max(h, v ? 1 : 0.6)} fill="var(--blue)" opacity={v ? 0.95 : 0.25}><title>{days[i]}: {money(v)}</title></rect>; })}
+    </svg>
   );
 }
 
@@ -125,6 +147,13 @@ function Orders({ say }: { say: (t: string) => void }) {
             <label className="check"><input type="checkbox" name="notify" /><span>Wyślij klientowi e-mail o wysyłce (działa przy statusie „Wysłane”).</span></label>
             <button className="btn btn-primary">Zapisz</button>
           </form>
+          {open.shipping_method === 'inpost' && (
+            <div style={{ marginTop: 18, paddingTop: 18, borderTop: '1px solid var(--line)', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              {open.inpost_shipment_id ? <a className="btn btn-sm" href={`/api/inpost/label?id=${open.id}`} target="_blank" rel="noreferrer">Etykieta InPost (PDF)</a>
+                : <button className="btn btn-sm" onClick={async () => { const { ok, j } = await api('inpost', 'POST', { id: open.id }); say(ok ? 'Przesyłka InPost utworzona' : j.message || 'Błąd'); if (ok) { setOpen(null); load(); } }}>Utwórz przesyłkę InPost</button>}
+              <small className="muted">Paczkomat: {open.locker}</small>
+            </div>
+          )}
         </Modal>
       )}
     </>
@@ -293,6 +322,77 @@ function Partners({ say }: { say: (t: string) => void }) {
           </form>
         </Modal>
       )}
+    </>
+  );
+}
+
+function PushPanel({ say }: { say: (t: string) => void }) {
+  const [v, setV] = useState<Row | null>(null);
+  const [st, setSt] = useState<Row | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => { api('settings').then(({ j }) => setV(j.values ?? {})); api('push').then(({ ok, j }) => ok && setSt(j)); }, []);
+  useEffect(() => { load(); }, [load]);
+  const on = (k: string, d = true) => (v ? (v[k] ?? d) === true || v[k] === 'true' : d);
+  const toggle = async (k: string) => { const next = !on(k); const { ok } = await api('settings', 'POST', { [k]: next }); if (ok) { setV({ ...v, [k]: next }); say(next ? 'Włączono' : 'Wyłączono'); } };
+  const saveTpl = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget).entries());
+    const { ok, j } = await api('settings', 'POST', { push_title: f.push_title, push_body: f.push_body });
+    say(ok ? 'Zapisano szablon' : j.message || 'Błąd');
+  };
+  const send = async (mode: 'test' | 'new' | 'all') => {
+    const form = document.getElementById('push-form') as HTMLFormElement;
+    const f = Object.fromEntries(new FormData(form).entries());
+    if (mode !== 'test' && !confirm(mode === 'all' ? 'Wysłać powiadomienie do WSZYSTKICH zapisanych (w kolejności zapisu)?' : 'Wysłać do zapisanych, którzy jeszcze go nie dostali?')) return;
+    setBusy(true);
+    const { ok, j } = await api('push-send', 'POST', { mode, title: f.push_title, body: f.push_body, url: f.url });
+    setBusy(false);
+    say(ok ? (mode === 'test' ? `Test wysłany (${j.sent})` : `Wysłano: ${j.sent}, błędy: ${j.failed}`) : j.message || 'Błąd');
+    load();
+  };
+  const testOnThisDevice = async () => {
+    const { enablePush } = await import('@/lib/push-client');
+    const r = await enablePush(); say(r.ok ? 'Powiadomienia włączone na tym urządzeniu' : r.message);
+  };
+  if (!v) return <Title>Ładowanie…</Title>;
+  return (
+    <>
+      <Title sub="Aplikacja webowa (PWA), powiadomienia push na telefon i kolejka zapisów na pre-order">Push i aplikacja</Title>
+      <div className="kpis">
+        <div className="card kpi"><small>Zapisani na pre-order</small><b>{st?.signups ?? '–'}</b></div>
+        <div className="card kpi"><small>Powiadomieni</small><b>{st?.notified ?? '–'}</b></div>
+        <div className="card kpi"><small>Konta z push</small><b>{st?.users ?? '–'}</b></div>
+        <div className="card kpi"><small>Urządzenia</small><b>{st?.devices ?? '–'}</b></div>
+      </div>
+      <div className="grid g2" style={{ alignItems: 'start' }}>
+        <div className="card form">
+          <h2 className="h3">Ustawienia</h2>
+          <label className="switch"><input type="checkbox" checked={on('pwa_enabled')} onChange={() => toggle('pwa_enabled')} /><i /><span><b>Aplikacja webowa (PWA)</b><small>Klienci mogą dodać stronę do ekranu głównego jak aplikację (manifest + ikona AM).</small></span></label>
+          <label className="switch"><input type="checkbox" checked={on('push_enabled')} onChange={() => toggle('push_enabled')} /><i /><span><b>Powiadomienia push</b><small>Zapisy na pre-order i wysyłka powiadomień na telefon. Wyłączenie blokuje nowe zapisy.</small></span></label>
+          <button className="btn btn-sm" onClick={testOnThisDevice}>Włącz push na tym urządzeniu</button>
+          <p className="muted" style={{ fontSize: 13, margin: 0 }}>Ikona i znaczek powiadomień: logo AM (niebieskie). iPhone wymaga dodania strony do ekranu głównego (iOS 16.4+).</p>
+          {st && <p className="muted" style={{ fontSize: 13, margin: 0 }}>InPost API: {st.inpost ? 'skonfigurowane ✓' : 'nieskonfigurowane (INPOST_API_TOKEN, INPOST_ORG_ID)'}</p>}
+        </div>
+        <form id="push-form" className="card form" onSubmit={saveTpl}>
+          <h2 className="h3">Powiadomienie o starcie (personalizowane)</h2>
+          <div className="field"><label>Tytuł · {'{imie}'}, {'{kolejka}'}</label><input name="push_title" defaultValue={v.push_title ?? 'ARMIA MATRIXA™: {imie}, start!'} maxLength={120} /></div>
+          <div className="field"><label>Treść</label><textarea name="push_body" defaultValue={v.push_body ?? 'Pre-order właśnie ruszył. Jesteś #{kolejka} w kolejce. Wchodzisz pierwszy.'} style={{ minHeight: 90 }} maxLength={300} /></div>
+          <div className="field"><label>Adres po kliknięciu</label><input name="url" defaultValue="/sklep" maxLength={200} /></div>
+          <div className="btn-row">
+            <button className="btn btn-sm" type="submit">Zapisz szablon</button>
+            <button className="btn btn-sm" type="button" disabled={busy} onClick={() => send('test')}>Wyślij test do mnie</button>
+          </div>
+          <div className="btn-row">
+            <button className="btn btn-primary btn-sm" type="button" disabled={busy} onClick={() => send('new')}>Powiadom nowych w kolejności</button>
+            <button className="btn btn-sm" type="button" disabled={busy} onClick={() => send('all')}>Powiadom wszystkich</button>
+          </div>
+        </form>
+      </div>
+      <h2 className="h3" style={{ margin: '28px 0 14px' }}>Kolejka zapisanych</h2>
+      <div className="tbl-wrap"><table className="tbl"><thead><tr><th>#</th><th>Imię</th><th>E-mail</th><th>Urządzenia</th><th>Zapisany</th><th>Powiadomiony</th></tr></thead><tbody>
+        {st && st.rows.length === 0 && <tr><td colSpan={6} className="muted">Nikt się jeszcze nie zapisał.</td></tr>}
+        {(st?.rows ?? []).map((r: Row) => <tr key={r.id}><td><b>{r.position}</b></td><td>{r.name}</td><td>{r.email}</td><td>{r.devices}</td><td>{fmt(r.created_at)}</td><td>{r.notified_at ? <span className="badge ok">{fmt(r.notified_at)}</span> : <span className="badge">czeka</span>}</td></tr>)}
+      </tbody></table></div>
     </>
   );
 }

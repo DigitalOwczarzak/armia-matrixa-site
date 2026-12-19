@@ -2,6 +2,9 @@ import { CartProvider } from '@/components/Cart';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Cookies } from '@/components/Cookies';
+import { Intro } from '@/components/Intro';
+import { Snow } from '@/components/Snow';
+import { PwaInit } from '@/components/PwaInit';
 import { RefreshAt } from '@/components/RefreshAt';
 import { getProducts, getSettings, shopState } from '@/lib/content';
 import { currentUser } from '@/lib/auth';
@@ -16,11 +19,15 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const nextEdge = edges.length ? Math.min(...edges) : null;
   return (
     <CartProvider>
+      <Intro />
+      {settings.pwa_enabled && <link rel="manifest" href="/manifest.webmanifest" />}
+      {(settings.pwa_enabled || settings.push_enabled) && <PwaInit />}
       <Header nextDropAt={shop.nextDropAt} shopOpen={shop.isOpen} loggedIn={Boolean(user)} />
       <main id="main">{children}</main>
       <Footer />
       <RefreshAt at={nextEdge} />
       <Cookies />
+      <Snow />
     </CartProvider>
   );
 }

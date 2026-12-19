@@ -3,6 +3,8 @@ import { checkPassword, hashPassword, passwordProblem } from '@/lib/auth';
 import { one, q, type Row } from '@/lib/db';
 import { esc, mailLayout, sendMail } from '@/lib/mail';
 import { SITE } from '@/content/site';
+import { notifySignups, personalize, sendPush } from '@/lib/push';
+import { inpostConfigured, createShipment } from '@/lib/inpost';
 
 type Ctx = { params: Promise<{ resource: string }> };
 const bad = (message: string, status = 400) => json({ ok: false, message }, status);
@@ -11,7 +13,7 @@ const dateOrNull = (v: unknown) => { const t = v ? Date.parse(String(v)) : NaN; 
 const list = (v: unknown, max = 40) => (Array.isArray(v) ? v : String(v ?? '').split(/\n|,/)).map((x) => String(x).trim()).filter(Boolean).slice(0, max);
 
 const ORDER_STATUS = ['pending', 'paid', 'packed', 'shipped', 'delivered', 'cancelled', 'refunded'];
-const SETTING_KEYS = ['next_drop_at', 'next_drop_title', 'next_drop_text', 'announcement', 'box_progress', 'hero_video', 'hero_image', 'ticker'];
+const SETTING_KEYS = ['next_drop_at', 'next_drop_title', 'next_drop_text', 'announcement', 'box_progress', 'hero_video', 'hero_image', 'ticker', 'pwa_enabled', 'push_enabled', 'push_title', 'push_body'];
 
 export async function GET(req: Request, { params }: Ctx) {
   const { admin, res } = await adminOrFail(req);
@@ -31,7 +33,8 @@ export async function GET(req: Request, { params }: Ctx) {
           one<Row>(`SELECT count(*)::int AS n FROM users WHERE role='customer'`),
         ]);
         const recent = await q('SELECT number,name,status,total_cents,created_at FROM orders ORDER BY created_at DESC LIMIT 6');
-        return json({ ok: true, orders: o, submissions: s, subscribers: sub?.n ?? 0, customers: c?.n ?? 0, recent });
+        const daily = await q(`SELECT date_trunc('day', paid_at)::date AS d, sum(total_cents)::bigint AS cents FROM orders WHERE paid_at > now()-interval '30 days' AND status IN ('paid','packed','shipped','delivered') GROUP BY 1 ORDER BY 1`);
+        return json({ ok: true, orders: o, submissions: s, subscribers: sub?.n ?? 0, customers: c?.n ?? 0, recent, daily });
       }
       case 'orders': return json({ ok: true, rows: await q('SELECT * FROM orders ORDER BY created_at DESC LIMIT 300') });
       case 'products': return json({ ok: true, rows: await q('SELECT * FROM products ORDER BY sort, id') });
@@ -50,6 +53,17 @@ export async function GET(req: Request, { params }: Ctx) {
       case 'settings': {
         const rows = await q<{ key: string; value: unknown }>('SELECT key, value FROM settings');
         return json({ ok: true, values: Object.fromEntries(rows.map((r) => [r.key, r.value])) });
+      }
+      case 'push': {
+        const [subs, devices, signups, list] = await Promise.all([
+          one<Row>(`SELECT count(DISTINCT user_id)::int AS n FROM push_subscriptions WHERE user_id IS NOT NULL`),
+          one<Row>(`SELECT count(*)::int AS n FROM push_subscriptions`),
+          one<Row>(`SELECT count(*)::int AS n, count(*) FILTER (WHERE notified_at IS NOT NULL)::int AS notified FROM preorder_signups WHERE drop_key='next'`),
+          q(`SELECT s.id, row_number() OVER (ORDER BY s.id)::int AS position, u.name, u.email, s.created_at, s.notified_at,
+                    (SELECT count(*)::int FROM push_subscriptions p WHERE p.user_id=s.user_id) AS devices
+               FROM preorder_signups s JOIN users u ON u.id=s.user_id WHERE s.drop_key='next' ORDER BY s.id LIMIT 500`),
+        ]);
+        return json({ ok: true, users: subs?.n ?? 0, devices: devices?.n ?? 0, signups: signups?.n ?? 0, notified: signups?.notified ?? 0, rows: list, inpost: inpostConfigured() });
       }
       case 'audit': return json({ ok: true, rows: await q('SELECT a.*, u.email FROM audit_log a LEFT JOIN users u ON u.id=a.user_id ORDER BY at DESC LIMIT 100') });
       default: return bad('Nieznany zasób.', 404);
@@ -105,10 +119,36 @@ export async function POST(req: Request, { params }: Ctx) {
           if (key === 'next_drop_at') { const d = dateOrNull(raw); if (!d) return bad('Nieprawidłowa data startu.'); value = d; }
           else if (key === 'box_progress') value = Math.min(100, Math.max(0, intOrNull(raw) ?? 0));
           else if (key === 'ticker') value = list(raw, 20);
+          else if (key === 'pwa_enabled' || key === 'push_enabled') value = raw === true || raw === 'true';
           else value = str(raw, 600);
           await q('INSERT INTO settings (key,value,updated_at) VALUES ($1,$2,now()) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=now()', [key, JSON.stringify(value)]);
         }
         return json({ ok: true });
+      }
+      case 'push-send': {
+        const title = str(b.title, 120), body = str(b.body, 300), url = str(b.url, 300) || '/sklep';
+        if (!title || !body) return bad('Podaj tytuł i treść powiadomienia.');
+        if (b.mode === 'test') {
+          const subs = await q<{ id: number; endpoint: string; p256dh: string; auth: string }>('SELECT id,endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=$1', [admin.id]);
+          if (!subs.length) return bad('To konto nie ma włączonych powiadomień. Włącz je w zakładce Powiadomienia na tym urządzeniu.');
+          const first = (admin.name || '').split(/\s+/)[0] || 'Admin';
+          let ok = 0; for (const sub of subs) if (await sendPush(sub, { title: personalize(title, { imie: first, kolejka: 1 }), body: personalize(body, { imie: first, kolejka: 1 }), url, tag: 'test' })) ok++;
+          return json({ ok: true, sent: ok });
+        }
+        const r = await notifySignups({ title, body, url, onlyNew: b.mode === 'new' });
+        await q('INSERT INTO audit_log (user_id, action, detail) VALUES ($1,$2,$3)', [admin.id, 'push_send', JSON.stringify({ mode: b.mode, ...r })]).catch(() => {});
+        return json({ ok: true, ...r });
+      }
+      case 'inpost': {
+        if (!inpostConfigured()) return bad('InPost nie jest skonfigurowany (INPOST_API_TOKEN, INPOST_ORG_ID).');
+        const o = await one<Row>('SELECT * FROM orders WHERE id=$1', [Number(b.id)]);
+        if (!o) return bad('Brak zamówienia.', 404);
+        if (o.shipping_method !== 'inpost' || !o.locker) return bad('To zamówienie nie ma paczkomatu.');
+        if (o.inpost_shipment_id) return bad('Przesyłka już utworzona.');
+        const r = await createShipment({ number: o.number, email: o.email, phone: o.phone, name: o.name, locker: o.locker });
+        if (!r.ok) return bad(r.message);
+        await q(`UPDATE orders SET inpost_shipment_id=$1, tracking=coalesce($2,tracking), status=CASE WHEN status IN ('paid','packed') THEN 'packed' ELSE status END WHERE id=$3`, [r.id, r.tracking ?? null, o.id]);
+        return json({ ok: true, id: r.id, tracking: r.tracking });
       }
       case 'password': {
         const row = await one<{ password_hash: string }>('SELECT password_hash FROM users WHERE id=$1', [admin.id]);

@@ -88,9 +88,13 @@ export const DEFAULT_SETTINGS = {
   shop_open: false,
   announcement: '',
   box_progress: 0,
-  hero_video: '',
-  hero_image: '',
+  hero_video: '/video/hero.mp4',
+  hero_image: '/img/hero-poster.webp',
   ticker: [] as string[],
+  pwa_enabled: true,
+  push_enabled: true,
+  push_title: 'ARMIA MATRIXA™: {imie}, start!',
+  push_body: 'Pre-order właśnie ruszył. Jesteś #{kolejka} w kolejce. Wchodzisz pierwszy.',
 };
 export type SiteSettings = typeof DEFAULT_SETTINGS;
 
