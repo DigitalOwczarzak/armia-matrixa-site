@@ -1,0 +1,22 @@
+import type { Metadata } from 'next';
+import { AccountDashboard, type OrderRow } from '@/components/AccountDashboard';
+import { AuthPanel } from '@/components/AuthPanel';
+import { currentUser } from '@/lib/auth';
+import { isDbConfigured, q } from '@/lib/db';
+
+export const metadata: Metadata = { title: 'Moje konto', robots: { index: false } };
+
+export default async function Konto({ searchParams }: { searchParams: Promise<{ potwierdzono?: string; blad?: string }> }) {
+  const sp = await searchParams;
+  const user = await currentUser().catch(() => null);
+  if (!user) {
+    const notice = sp.potwierdzono ? { kind: 'ok' as const, text: 'Adres e-mail potwierdzony. Możesz się zalogować.' } : sp.blad ? { kind: 'err' as const, text: 'Link jest nieprawidłowy albo wygasł.' } : null;
+    return <AuthPanel notice={notice} />;
+  }
+  let orders: OrderRow[] = [];
+  if (isDbConfigured()) {
+    orders = (await q('SELECT number,status,total_cents,created_at,tracking,shipping_method,locker,items FROM orders WHERE user_id=$1 OR lower(email)=lower($2) ORDER BY created_at DESC LIMIT 50', [user.id, user.email]).catch(() => []))
+      .map((o) => ({ ...o, created_at: new Date(o.created_at).toISOString() })) as OrderRow[];
+  }
+  return <AccountDashboard user={{ name: user.name, email: user.email, phone: user.phone ?? '', marketing: user.marketing }} orders={orders} />;
+}

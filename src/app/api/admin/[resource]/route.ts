@@ -1,0 +1,175 @@
+import { adminOrFail, json, readJson, str } from '@/lib/api';
+import { checkPassword, hashPassword, passwordProblem } from '@/lib/auth';
+import { one, q, type Row } from '@/lib/db';
+import { esc, mailLayout, sendMail } from '@/lib/mail';
+import { SITE } from '@/content/site';
+
+type Ctx = { params: Promise<{ resource: string }> };
+const bad = (message: string, status = 400) => json({ ok: false, message }, status);
+const intOrNull = (v: unknown) => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Math.round(Number(v)));
+const dateOrNull = (v: unknown) => { const t = v ? Date.parse(String(v)) : NaN; return Number.isFinite(t) ? new Date(t).toISOString() : null; };
+const list = (v: unknown, max = 40) => (Array.isArray(v) ? v : String(v ?? '').split(/\n|,/)).map((x) => String(x).trim()).filter(Boolean).slice(0, max);
+
+const ORDER_STATUS = ['pending', 'paid', 'packed', 'shipped', 'delivered', 'cancelled', 'refunded'];
+const SETTING_KEYS = ['next_drop_at', 'next_drop_title', 'next_drop_text', 'announcement', 'box_progress', 'hero_video', 'hero_image', 'ticker'];
+
+export async function GET(req: Request, { params }: Ctx) {
+  const { admin, res } = await adminOrFail(req);
+  if (!admin) return res!;
+  const { resource } = await params;
+  const url = new URL(req.url);
+  try {
+    switch (resource) {
+      case 'stats': {
+        const [o, s, sub, c] = await Promise.all([
+          one<Row>(`SELECT count(*) FILTER (WHERE status IN ('paid','packed','shipped','delivered'))::int AS paid,
+                           count(*) FILTER (WHERE status='paid')::int AS to_pack,
+                           coalesce(sum(total_cents) FILTER (WHERE status IN ('paid','packed','shipped','delivered')),0)::bigint AS revenue,
+                           count(*) FILTER (WHERE status='pending' AND created_at > now()-interval '2 hours')::int AS pending FROM orders`),
+          one<Row>(`SELECT count(*) FILTER (WHERE status='nowe')::int AS new_msgs, count(*)::int AS all_msgs FROM submissions`),
+          one<Row>(`SELECT count(*)::int AS n FROM subscribers WHERE status='active'`),
+          one<Row>(`SELECT count(*)::int AS n FROM users WHERE role='customer'`),
+        ]);
+        const recent = await q('SELECT number,name,status,total_cents,created_at FROM orders ORDER BY created_at DESC LIMIT 6');
+        return json({ ok: true, orders: o, submissions: s, subscribers: sub?.n ?? 0, customers: c?.n ?? 0, recent });
+      }
+      case 'orders': return json({ ok: true, rows: await q('SELECT * FROM orders ORDER BY created_at DESC LIMIT 300') });
+      case 'products': return json({ ok: true, rows: await q('SELECT * FROM products ORDER BY sort, id') });
+      case 'partners': return json({ ok: true, rows: await q('SELECT * FROM partners ORDER BY sort, id') });
+      case 'submissions': return json({ ok: true, rows: await q('SELECT * FROM submissions ORDER BY created_at DESC LIMIT 300') });
+      case 'customers': return json({ ok: true, rows: await q(`SELECT u.id,u.email,u.name,u.phone,u.marketing,u.email_verified_at,u.created_at,
+          (SELECT count(*)::int FROM orders o WHERE o.user_id=u.id OR lower(o.email)=lower(u.email)) AS orders FROM users u WHERE u.role='customer' ORDER BY u.created_at DESC LIMIT 500`) });
+      case 'subscribers': {
+        const rows = await q('SELECT * FROM subscribers ORDER BY created_at DESC LIMIT 2000');
+        if (url.searchParams.get('format') === 'csv') {
+          const csv = 'email,zrodlo,status,data\n' + rows.map((r) => [r.email, r.source, r.status, new Date(r.created_at).toISOString()].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+          return new Response(csv, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="subskrybenci.csv"', 'Cache-Control': 'no-store' } });
+        }
+        return json({ ok: true, rows });
+      }
+      case 'settings': {
+        const rows = await q<{ key: string; value: unknown }>('SELECT key, value FROM settings');
+        return json({ ok: true, values: Object.fromEntries(rows.map((r) => [r.key, r.value])) });
+      }
+      case 'audit': return json({ ok: true, rows: await q('SELECT a.*, u.email FROM audit_log a LEFT JOIN users u ON u.id=a.user_id ORDER BY at DESC LIMIT 100') });
+      default: return bad('Nieznany zasób.', 404);
+    }
+  } catch (e) {
+    console.error('admin GET', resource, e);
+    return bad('Błąd bazy danych. Czy uruchomiono npm run db:migrate?', 500);
+  }
+}
+
+export async function POST(req: Request, { params }: Ctx) {
+  const { admin, res } = await adminOrFail(req);
+  if (!admin) return res!;
+  const { resource } = await params;
+  const b = await readJson<Record<string, unknown>>(req);
+  if (!b) return bad('Błędne dane.');
+  try {
+    switch (resource) {
+      case 'products': {
+        const slug = str(b.slug, 60).toLowerCase();
+        if (!/^[a-z0-9][a-z0-9-]{1,58}$/.test(slug)) return bad('Slug: małe litery, cyfry i myślniki (min. 2 znaki).');
+        const name = str(b.name, 160);
+        if (!name) return bad('Podaj nazwę.');
+        const status = ['draft', 'upcoming', 'open', 'closed'].includes(String(b.status)) ? String(b.status) : 'draft';
+        await q(
+          `INSERT INTO products (slug,name,tagline,description,includes,price_cents,compare_cents,status,drop_name,starts_at,ends_at,ships_text,images,sizes,limit_qty,free_shipping,sort,updated_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17, now())
+           ON CONFLICT (slug) DO UPDATE SET name=EXCLUDED.name, tagline=EXCLUDED.tagline, description=EXCLUDED.description, includes=EXCLUDED.includes,
+             price_cents=EXCLUDED.price_cents, compare_cents=EXCLUDED.compare_cents, status=EXCLUDED.status, drop_name=EXCLUDED.drop_name,
+             starts_at=EXCLUDED.starts_at, ends_at=EXCLUDED.ends_at, ships_text=EXCLUDED.ships_text, images=EXCLUDED.images, sizes=EXCLUDED.sizes,
+             limit_qty=EXCLUDED.limit_qty, free_shipping=EXCLUDED.free_shipping, sort=EXCLUDED.sort, updated_at=now()`,
+          [slug, name, str(b.tagline, 200), str(b.description, 4000), JSON.stringify(list(b.includes)), intOrNull(b.price_cents), intOrNull(b.compare_cents), status, str(b.drop_name, 120),
+            dateOrNull(b.starts_at), dateOrNull(b.ends_at), str(b.ships_text, 200), JSON.stringify(list(b.images, 12)), JSON.stringify(list(b.sizes, 12)), intOrNull(b.limit_qty), Boolean(b.free_shipping), intOrNull(b.sort) ?? 0]);
+        await q("INSERT INTO audit_log (user_id, action, detail) VALUES ($1,'product_save',$2)", [admin.id, JSON.stringify({ slug, status })]).catch(() => {});
+        return json({ ok: true });
+      }
+      case 'partners': {
+        const slug = str(b.slug, 60).toLowerCase();
+        if (!/^[a-z0-9][a-z0-9-]{1,58}$/.test(slug) || !str(b.name)) return bad('Podaj nazwę i poprawny slug.');
+        const grp = ['partner', 'sponsor', 'klub', 'inni'].includes(String(b.grp)) ? String(b.grp) : 'partner';
+        const url = str(b.url, 300);
+        if (url && !/^https?:\/\//i.test(url)) return bad('Adres strony musi zaczynać się od http:// lub https://');
+        await q(
+          `INSERT INTO partners (slug,name,grp,logo,url,text,cta,role,is_new,active,sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+           ON CONFLICT (slug) DO UPDATE SET name=EXCLUDED.name, grp=EXCLUDED.grp, logo=EXCLUDED.logo, url=EXCLUDED.url, text=EXCLUDED.text, cta=EXCLUDED.cta, role=EXCLUDED.role, is_new=EXCLUDED.is_new, active=EXCLUDED.active, sort=EXCLUDED.sort`,
+          [slug, str(b.name, 120), grp, str(b.logo, 80), url, str(b.text, 800), str(b.cta, 60) || null, str(b.role, 80) || null, Boolean(b.is_new), b.active !== false, intOrNull(b.sort) ?? 0]);
+        return json({ ok: true });
+      }
+      case 'settings': {
+        for (const [key, raw] of Object.entries(b)) {
+          if (!SETTING_KEYS.includes(key)) continue;
+          let value: unknown = raw;
+          if (key === 'next_drop_at') { const d = dateOrNull(raw); if (!d) return bad('Nieprawidłowa data startu.'); value = d; }
+          else if (key === 'box_progress') value = Math.min(100, Math.max(0, intOrNull(raw) ?? 0));
+          else if (key === 'ticker') value = list(raw, 20);
+          else value = str(raw, 600);
+          await q('INSERT INTO settings (key,value,updated_at) VALUES ($1,$2,now()) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=now()', [key, JSON.stringify(value)]);
+        }
+        return json({ ok: true });
+      }
+      case 'password': {
+        const row = await one<{ password_hash: string }>('SELECT password_hash FROM users WHERE id=$1', [admin.id]);
+        if (!row || !(await checkPassword(String(b.current || ''), row.password_hash))) return bad('Obecne hasło jest nieprawidłowe.');
+        const err = passwordProblem(b.next);
+        if (err || String(b.next).length < 12) return bad(err || 'Hasło administratora: minimum 12 znaków.');
+        await q('UPDATE users SET password_hash=$1, session_version=session_version+1 WHERE id=$2', [await hashPassword(String(b.next)), admin.id]);
+        return json({ ok: true, relogin: true });
+      }
+      default: return bad('Nieznany zasób.', 404);
+    }
+  } catch (e) {
+    console.error('admin POST', resource, e);
+    return bad('Nie udało się zapisać.', 500);
+  }
+}
+
+export async function PATCH(req: Request, { params }: Ctx) {
+  const { admin, res } = await adminOrFail(req);
+  if (!admin) return res!;
+  const { resource } = await params;
+  const b = await readJson<Record<string, unknown>>(req);
+  if (!b) return bad('Błędne dane.');
+  const id = Number(b.id);
+  if (!Number.isInteger(id)) return bad('Brak id.');
+  try {
+    if (resource === 'orders') {
+      const status = String(b.status);
+      if (!ORDER_STATUS.includes(status)) return bad('Nieprawidłowy status.');
+      const o = await one<Row>('UPDATE orders SET status=$1, tracking=$2, note=$3, paid_at=CASE WHEN $1=\'paid\' AND paid_at IS NULL THEN now() ELSE paid_at END WHERE id=$4 RETURNING *', [status, str(b.tracking, 60) || null, str(b.note, 500) || null, id]);
+      if (o && status === 'shipped' && b.notify) {
+        await sendMail({ to: o.email, subject: `Zamówienie ${o.number} wysłane · ARMIA MATRIXA™`, html: mailLayout('Paczka jest w drodze!', `<p>Twoje zamówienie <b>${esc(o.number)}</b> zostało nadane.${o.tracking ? ` Numer przesyłki: <b>${esc(o.tracking)}</b>.` : ''}</p>`, { href: `${SITE.url}/konto`, label: 'Moje zamówienia' }) });
+      }
+      await q("INSERT INTO audit_log (user_id, action, detail) VALUES ($1,'order_update',$2)", [admin.id, JSON.stringify({ id, status })]).catch(() => {});
+      return json({ ok: true });
+    }
+    if (resource === 'submissions') {
+      if (!['nowe', 'w toku', 'zrobione'].includes(String(b.status))) return bad('Nieprawidłowy status.');
+      await q('UPDATE submissions SET status=$1 WHERE id=$2', [b.status, id]);
+      return json({ ok: true });
+    }
+    return bad('Nieznany zasób.', 404);
+  } catch (e) {
+    console.error('admin PATCH', resource, e);
+    return bad('Nie udało się zapisać.', 500);
+  }
+}
+
+export async function DELETE(req: Request, { params }: Ctx) {
+  const { admin, res } = await adminOrFail(req);
+  if (!admin) return res!;
+  const { resource } = await params;
+  const url = new URL(req.url);
+  try {
+    if (resource === 'products') { await q('DELETE FROM products WHERE slug=$1', [url.searchParams.get('slug')]); return json({ ok: true }); }
+    if (resource === 'partners') { await q('DELETE FROM partners WHERE slug=$1', [url.searchParams.get('slug')]); return json({ ok: true }); }
+    if (resource === 'subscribers') { await q('DELETE FROM subscribers WHERE id=$1', [Number(url.searchParams.get('id'))]); return json({ ok: true }); }
+    if (resource === 'submissions') { await q('DELETE FROM submissions WHERE id=$1', [Number(url.searchParams.get('id'))]); return json({ ok: true }); }
+    return bad('Nieznany zasób.', 404);
+  } catch (e) {
+    console.error('admin DELETE', resource, e);
+    return bad('Nie udało się usunąć.', 500);
+  }
+}
