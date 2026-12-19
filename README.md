@@ -36,3 +36,5 @@ Zdjęcia produktów: `public/products/<slug>.png` (1080×1350). Logotypy partner
 
 ## Wdrożenie
 Produkcja: gałąź `main` -> Vercel (zespół Digital Owczarzak). Baza: Neon `armia-matrixa` (Frankfurt). Zmienne środowiskowe ustawiane w Vercelu.
+
+<!-- redeploy: framework nextjs -->
