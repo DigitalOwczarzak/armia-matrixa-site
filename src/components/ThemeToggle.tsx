@@ -19,16 +19,17 @@ export function ThemeToggle() {
     const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!doc.startViewTransition || reduced) return commit();
-    const r0 = e.currentTarget.getBoundingClientRect();
-    const x = r0.left + r0.width / 2, y = r0.top + r0.height / 2;
-    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    // Nowy motyw odsłania się przez wycięty, wektorowy logotyp, który powiększa się od środka ekranu.
+    const root = document.documentElement;
+    root.classList.add('logo-vt');
     const t = doc.startViewTransition(() => flushSync(commit));
     t.ready.then(() => {
-      document.documentElement.animate(
-        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-        { duration: 950, easing: 'cubic-bezier(.22,.8,.24,1)', pseudoElement: '::view-transition-new(root)' }
+      root.animate(
+        { maskSize: ['0px auto', '560vmax auto'], webkitMaskSize: ['0px auto', '560vmax auto'] } as unknown as PropertyIndexedKeyframes,
+        { duration: 1500, easing: 'cubic-bezier(.7,0,.25,1)', pseudoElement: '::view-transition-new(root)' }
       );
     }).catch(() => {});
+    (t as unknown as { finished: Promise<void> }).finished.finally(() => root.classList.remove('logo-vt'));
   };
 
   return (

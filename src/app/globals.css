@@ -167,6 +167,7 @@ p { margin: 0 0 1em; }
 
 /* Animacja przejścia między trybami: okrąg rozchodzi się od przełącznika (View Transitions API). */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.logo-vt::view-transition-new(root) { -webkit-mask: url(/logos/am-mark.svg) center / 0 auto no-repeat; mask: url(/logos/am-mark.svg) center / 0 auto no-repeat; }
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 2; }
 
