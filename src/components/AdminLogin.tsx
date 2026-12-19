@@ -27,7 +27,7 @@ export function AdminLogin({ gate }: { gate: string }) {
     const { ok, j } = step === 'creds' ? await post('/api/admin/login', { ...f, gate }) : await post(step === 'totp' ? '/api/admin/totp' : '/api/admin/enroll', { code: f.code });
     setBusy(false);
     if (!ok || !j.ok) return setErr(j.message || 'Błąd logowania.');
-    if (step === 'creds') return setStep(j.step);
+    if (step === 'creds' && j.step !== 'done') return setStep(j.step);
     router.refresh();
   };
 

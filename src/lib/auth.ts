@@ -45,11 +45,13 @@ async function jwtKey() {
   return new TextEncoder().encode(await getSecret('auth'));
 }
 
+export const mfaRequired = () => process.env.ADMIN_2FA === '1';
+
 const cookieBase = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' as const, path: '/' };
 
 export async function startSession(user: Row, kind: SessionKind, remember = true) {
   if (!user.email_verified_at) throw new Error('unverified');
-  if (kind === 'admin' && (user.role !== 'admin' || !user.totp_enabled)) throw new Error('incomplete_auth');
+  if (kind === 'admin' && (user.role !== 'admin' || (mfaRequired() && !user.totp_enabled))) throw new Error('incomplete_auth');
   if (kind === 'customer' && user.role === 'admin') throw new Error('wrong_portal');
   const maxAge = kind === 'admin' ? 8 * 3600 : remember ? 30 * 86400 : 12 * 3600;
   const id = crypto.randomUUID();
@@ -91,8 +93,8 @@ async function sessionUser(kind: SessionKind): Promise<AuthUser | null> {
       `SELECT u.id, u.email, u.name, u.phone, u.role, u.email_verified_at, u.totp_enabled, u.session_version, u.marketing
        FROM users u JOIN account_sessions s ON s.user_id=u.id
        WHERE u.id=$1 AND s.id=$2 AND s.kind=$3 AND s.expires_at>now() AND u.session_version=$4 AND u.email_verified_at IS NOT NULL
-       AND (($3='admin' AND u.role='admin' AND u.totp_enabled) OR ($3='customer' AND u.role='customer'))`,
-      [p.uid, p.jti, kind, p.sv]
+       AND (($3='admin' AND u.role='admin' AND ($5::boolean OR u.totp_enabled)) OR ($3='customer' AND u.role='customer'))`,
+      [p.uid, p.jti, kind, p.sv, !mfaRequired()]
     );
   } catch {
     return null;
