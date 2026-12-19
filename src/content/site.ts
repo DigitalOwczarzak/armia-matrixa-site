@@ -22,8 +22,9 @@ export const BTS_YOUTUBE_ID = 'JG57p0nIDHo';
 
 export const NAV = [
   { href: '/sklep', label: 'Sklep', shop: true },
-  { href: '/matrix', label: 'Matrix' },
+  { href: '/matrix', label: 'O mnie' },
   { href: '/walki', label: 'Walki' },
+  { href: '/statystyki', label: 'Statystyki' },
   { href: '/trening', label: 'Trening' },
   { href: '/partnerzy', label: 'Partnerzy' },
   { href: '/wspolpraca', label: 'Współpraca' },
@@ -48,10 +49,10 @@ export const GALA = {
 
 // Rekord FAME MMA
 export const FIGHTS = [
-  { no: '01', event: 'FAME 27', result: 'ZWYCIĘSTWO', win: true, date: '06.09.2025', opponent: 'Alan Kwiecinski', rules: 'K-1 · OPEN', method: 'TKO', detail: '0:48 · R1', text: 'W debiucie w FAME MMA zakończyłem walkę zwycięstwem w pierwszej rundzie. Pojedynek został przerwany przez lekarza po 48 sekundach.' },
-  { no: '02', event: 'FAME 30', result: 'ZWYCIĘSTWO', win: true, date: '21.03.2026', opponent: 'Michał Pasternak', rules: 'BOKS · MAŁE RĘKAWICE', method: 'DEC', detail: '3 RUNDY', text: 'Trzyrundowe starcie z Michałem „Wampirem” Pasternakiem. Przewalczyliśmy pełny dystans, a ja wygrałem pojedynek jednogłośną decyzją sędziów.' },
-  { no: '03', event: 'FAME 31', result: 'ZWYCIĘSTWO', win: true, date: '09.05.2026', opponent: 'Dawid Załęcki', rules: 'K-1 · MAŁE RĘKAWICE', method: 'DEC', detail: 'MAJORITY', text: 'Dynamiczne trzy rundy i większościowa decyzja sędziów. W trzeciej rundzie trafiłem mocnym lewym sierpowym, po którym Załęcki był liczony.' },
-  { no: '04', event: 'FAME 32', result: 'PRZEGRANA', win: false, date: '29.08.2026', opponent: 'Marcin Sianos', rules: 'BOKS · MAŁE RĘKAWICE', method: 'DEC', detail: '3 RUNDY', text: 'Starcie z ogromną różnicą warunków fizycznych. Wykorzystywałem mobilność i pracę na nogach, jednak Sianos wygrał jednogłośną decyzją sędziów.' },
+  { no: '01', event: 'FAME 27', poster: '/img/fights/fame-27.webp', result: 'ZWYCIĘSTWO', win: true, date: '06.09.2025', opponent: 'Alan Kwiecinski', rules: 'K-1 · OPEN', method: 'TKO', detail: '0:48 · R1', text: 'W debiucie w FAME MMA zakończyłem walkę zwycięstwem w pierwszej rundzie. Pojedynek został przerwany przez lekarza po 48 sekundach.' },
+  { no: '02', event: 'FAME 30', poster: '/img/fights/fame-30.webp', result: 'ZWYCIĘSTWO', win: true, date: '21.03.2026', opponent: 'Michał Pasternak', rules: 'BOKS · MAŁE RĘKAWICE', method: 'DEC', detail: '3 RUNDY', text: 'Trzyrundowe starcie z Michałem „Wampirem” Pasternakiem. Przewalczyliśmy pełny dystans, a ja wygrałem pojedynek jednogłośną decyzją sędziów.' },
+  { no: '03', event: 'FAME 31', poster: '/img/fights/fame-31.webp', result: 'ZWYCIĘSTWO', win: true, date: '09.05.2026', opponent: 'Dawid Załęcki', rules: 'K-1 · MAŁE RĘKAWICE', method: 'DEC', detail: 'MAJORITY', text: 'Dynamiczne trzy rundy i większościowa decyzja sędziów. W trzeciej rundzie trafiłem mocnym lewym sierpowym, po którym Załęcki był liczony.' },
+  { no: '04', event: 'FAME 32', poster: '/img/fights/fame-32.webp', result: 'PRZEGRANA', win: false, date: '29.08.2026', opponent: 'Marcin Sianos', rules: 'BOKS · MAŁE RĘKAWICE', method: 'DEC', detail: '3 RUNDY', text: 'Starcie z ogromną różnicą warunków fizycznych. Wykorzystywałem mobilność i pracę na nogach, jednak Sianos wygrał jednogłośną decyzją sędziów.' },
 ];
 
 export const LAST_FIGHT = {
@@ -99,12 +100,12 @@ export const COLLAB_OFFERS = [
 export const COLLAB_TYPES = ['Sponsor', 'Partner biznesowy', 'Partner sportowy', 'Produkt / marka', 'Media / content', 'Projekt specjalny', 'Event / sport', 'Inne'];
 
 export const REACH = {
-  total: '110,7K+',
-  likes: '240K+',
+  likes: 240000,
   channels: [
-    { label: 'Facebook', value: '35K+', handle: 'MICHAŁ MATRIX KRÓLIK', href: SOCIALS[2].href },
-    { label: 'Instagram', value: '29,5K+', handle: '@MATRIXMICHAL', href: SOCIALS[0].href },
-    { label: 'TikTok', value: '46,2K+', handle: '@MATRIXFIGHTER1', href: SOCIALS[1].href },
+    { key: 'facebook', label: 'Facebook', value: 35000, handle: 'MICHAŁ MATRIX KRÓLIK', href: SOCIALS[2].href },
+    { key: 'instagram', label: 'Instagram', value: 29500, handle: '@MATRIXMICHAL', href: SOCIALS[0].href },
+    { key: 'tiktok', label: 'TikTok', value: 46200, handle: '@MATRIXFIGHTER1', href: SOCIALS[1].href },
+    { key: 'youtube', label: 'YouTube', value: 0, handle: 'MICHAŁ MATRIX KRÓLIK', href: SOCIALS[3].href },
   ],
 };
 

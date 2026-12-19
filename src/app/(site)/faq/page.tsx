@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { FaqSection, PageHero } from '@/components/Sections';
 import { FAQ_MAIN, FAQ_SHOP } from '@/content/site';
 
-export const metadata: Metadata = { title: 'Najczęściej zadawane pytania' };
+export const metadata: Metadata = { title: 'FAQ' };
 
 export default function Faq() {
   return (

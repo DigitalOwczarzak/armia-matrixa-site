@@ -7,6 +7,9 @@ import { NotifyForm } from '@/components/Forms';
 import { PreorderSignup } from '@/components/PreorderSignup';
 import { Accordion } from '@/components/Accordion';
 import { Logo } from '@/components/Logo';
+import { getSettings } from '@/lib/content';
+import { SocialDashboard } from '@/components/Stats';
+import { PartnerSpotlight } from '@/components/Spotlight';
 
 export const Rv = ({ children, d = 0, className = '' }: { children: ReactNode; d?: number; className?: string }) => (
   <div className={`rv ${className}`} style={{ '--d': `${d}s` } as CSSProperties}>{children}</div>
@@ -173,10 +176,10 @@ export function FightsSection({ limit }: { limit?: number }) {
         </div></Rv>
         {list.map((f, i) => (
           <Rv key={f.no} d={i * 0.06}>
-            <div className="card fight card-hover">
-              <div className="num" style={{ fontSize: 28 }}>{f.no}</div>
+            <div className="card fight card-hover has-poster">
+              <a className="fight-poster" href={f.poster} target="_blank" rel="noopener noreferrer" aria-label={`Plakat ${f.event}`}><img src={f.poster} alt={`Plakat gali ${f.event}: MATRIX™ vs ${f.opponent}`} width={1080} height={1350} loading="lazy" /></a>
               <div>
-                <div className="tagrow" style={{ margin: 0 }}><span className="tag blue">{f.event}</span><span className={'tag ' + (f.win ? 'win' : 'loss')}>{f.result}</span></div>
+                <div className="tagrow" style={{ margin: 0 }}><span className="num" style={{ marginRight: 4 }}>{f.no}</span><span className="tag blue">{f.event}</span><span className={'tag ' + (f.win ? 'win' : 'loss')}>{f.result}</span></div>
                 <h3 className="h3">MATRIX™ vs {f.opponent}</h3>
                 <div className="fight-meta"><span>{f.date}</span><span>{f.rules}</span></div>
                 <p className="muted" style={{ margin: 0 }}>{f.text}</p>
@@ -287,14 +290,11 @@ export function JoinSection() {
 }
 
 /* ───── Zasięg i współpraca ───── */
-export function ReachStats() {
+export async function ReachStats() {
+  const st = await getSettings();
+  const val = (k: string, d: number) => { const n = Number((st as Record<string, unknown>)['stat_' + k]); return Number.isFinite(n) && n >= 0 ? n : d; };
   return (
-    <div className="grid g4">
-      <Rv><div className="card stat"><b className="glowtext">{REACH.total}</b><span>Łączna społeczność</span></div></Rv>
-      {REACH.channels.map((c, i) => (
-        <Rv key={c.label} d={(i + 1) * 0.07}><a className="card stat card-hover" href={c.href} target="_blank" rel="noopener noreferrer" style={{ display: 'block' }}><b>{c.value}</b><span>{c.label} · obserwujących</span></a></Rv>
-      ))}
-    </div>
+    <Rv><SocialDashboard likes={val('likes', REACH.likes)} channels={REACH.channels.map((c) => ({ ...c, value: val(c.key, c.value) }))} /></Rv>
   );
 }
 
@@ -329,7 +329,8 @@ export function PartnersWall({ partners, limit }: { partners: Partner[]; limit?:
     <section className="sec">
       <div className="wrap">
         <Rv><Head center eyebrow="#TEAMMATRIX" title={<>Partnerzy <span className="glowtext">· Sponsorzy · Kluby</span></>} text="Za każdym mocnym projektem stoją konkretni ludzie, marki i partnerzy. Dziękujemy wszystkim, którzy wspierają rozwój projektu ARMIA MATRIXA™: biznesowo, medialnie i sportowo." /></Rv>
-        <div className="pgrid-logos">{list.map((p, i) => <Rv key={p.slug} d={(i % 6) * 0.04}><PartnerLogo p={p} /></Rv>)}</div>
+        <Rv><PartnerSpotlight partners={partners} /></Rv>
+        <div className="pgrid-logos" style={{ marginTop: 28 }}>{list.map((p, i) => <Rv key={p.slug} d={(i % 6) * 0.04}><PartnerLogo p={p} /></Rv>)}</div>
         <div style={{ textAlign: 'center', marginTop: 34 }}><Link href="/partnerzy" className="btn">Poznaj wszystkich partnerów</Link></div>
       </div>
     </section>

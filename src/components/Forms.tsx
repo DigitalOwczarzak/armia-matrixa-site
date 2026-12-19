@@ -4,30 +4,6 @@ import { COLLAB_TYPES, CONTACT_TOPICS, TRAINING_FORMS } from '@/content/site';
 
 type Kind = 'kontakt' | 'wspolpraca' | 'trening';
 
-function useSubmit(kind: Kind) {
-  const [state, setState] = useState<{ busy: boolean; ok: boolean; err: string }>({ busy: false, ok: false, err: '' });
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    setState({ busy: true, ok: false, err: '' });
-    const data = Object.fromEntries(new FormData(form).entries());
-    try {
-      const r = await fetch('/api/formularz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, ...data }) });
-      const j = await r.json();
-      if (!r.ok || !j.ok) throw new Error(j.error === 'rate' ? 'Za dużo prób. Spróbuj za kilka minut.' : j.message || 'Nie udało się wysłać. Sprawdź pola i spróbuj ponownie.');
-      form.reset();
-      setState({ busy: false, ok: true, err: '' });
-    } catch (er) {
-      setState({ busy: false, ok: false, err: er instanceof Error ? er.message : 'Błąd wysyłki.' });
-    }
-  };
-  return { ...state, submit };
-}
-
-const F = ({ id, label, children }: { id: string; label: string; children: ReactNode }) => (
-  <div className="field"><label htmlFor={id}>{label}</label>{children}</div>
-);
-
 function Done({ title, text }: { title: string; text: string }) {
   return (
     <div className="notice ok" role="status">
@@ -38,84 +14,156 @@ function Done({ title, text }: { title: string; text: string }) {
   );
 }
 
-const Consent = () => (
-  <label className="check"><input type="checkbox" name="consent" required />
-    <span>Wyrażam zgodę na przetwarzanie danych w celu odpowiedzi na wiadomość. Szczegóły w <a href="/polityka-prywatnosci" style={{ textDecoration: 'underline' }}>polityce prywatności</a>.</span></label>
-);
+type Opt = string;
+type Field =
+  | { t: 'chips'; name: string; label: string; options: Opt[]; multi?: boolean; required?: boolean; when?: (v: V) => boolean; hint?: string }
+  | { t: 'text' | 'email' | 'tel'; name: string; label: string; required?: boolean; max?: number; placeholder?: string; when?: (v: V) => boolean; auto?: string }
+  | { t: 'area'; name: string; label: string; required?: boolean; min?: number; placeholder?: string; when?: (v: V) => boolean };
+type V = Record<string, string>;
+type Step = { title: string; sub: string; fields: Field[] };
 
-export function ContactForm({ defaultTopic = '' }: { defaultTopic?: string }) {
-  const { busy, ok, err, submit } = useSubmit('kontakt');
-  if (ok) return <Done title="Dziękuję za kontakt!" text="Twoja wiadomość została wysłana. Wrócę do Ciebie tak szybko, jak będzie to możliwe." />;
+const has = (v: V, k: string, x: string) => (v[k] || '').split(', ').includes(x);
+
+function Wizard({ kind, steps, doneTitle, doneText, submitLabel, initial }: { initial?: V; kind: Kind; steps: Step[]; doneTitle: string; doneText: string; submitLabel: string }) {
+  const [v, setV] = useState<V>(initial ?? {});
+  const [step, setStep] = useState(0);
+  const [consent, setConsent] = useState(false);
+  const [hp, setHp] = useState('');
+  const [st, setSt] = useState({ busy: false, ok: false, err: '' });
+  const last = step === steps.length - 1;
+  const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
+  const toggle = (f: Extract<Field, { t: 'chips' }>, o: string) => {
+    if (!f.multi) return set(f.name, v[f.name] === o ? '' : o);
+    const cur = (v[f.name] || '').split(', ').filter(Boolean);
+    set(f.name, (cur.includes(o) ? cur.filter((x) => x !== o) : [...cur, o]).join(', '));
+  };
+  const visible = (f: Field) => !f.when || f.when(v);
+  const missing = () => {
+    for (const f of steps[step].fields) {
+      if (!visible(f) || !('required' in f) || !f.required) continue;
+      const val = (v[f.name] || '').trim();
+      if (!val) return `Uzupełnij: ${f.label.toLowerCase()}.`;
+      if (f.t === 'area' && val.length < (f.min ?? 10)) return `Napisz kilka słów więcej (min. ${f.min ?? 10} znaków).`;
+      if (f.t === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) return 'Podaj poprawny adres e-mail.';
+    }
+    return '';
+  };
+  const next = () => { const m = missing(); if (m) return setSt({ ...st, err: m }); setSt({ ...st, err: '' }); setStep(step + 1); scrollTo({ top: (document.getElementById('wiz-' + kind)?.offsetTop ?? 0) - 120, behavior: 'smooth' }); };
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!last) return next();
+    const m = missing(); if (m) return setSt({ ...st, err: m });
+    if (!consent) return setSt({ ...st, err: 'Zaznacz zgodę na przetwarzanie danych.' });
+    setSt({ busy: true, ok: false, err: '' });
+    const body: V = {}; for (const s of steps) for (const f of s.fields) if (visible(f) && v[f.name]) body[f.name] = v[f.name];
+    try {
+      const r = await fetch('/api/formularz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, ...body, consent: true, website: hp }) });
+      const j = await r.json();
+      if (!r.ok || !j.ok) throw new Error(j.error === 'rate' ? 'Za dużo prób. Spróbuj za kilka minut.' : j.message || 'Nie udało się wysłać. Sprawdź pola i spróbuj ponownie.');
+      setSt({ busy: false, ok: true, err: '' });
+    } catch (er) { setSt({ busy: false, ok: false, err: er instanceof Error ? er.message : 'Błąd wysyłki.' }); }
+  };
+  if (st.ok) return <Done title={doneTitle} text={doneText} />;
+  const cur = steps[step];
   return (
-    <form className="form" onSubmit={submit}>
-      <input className="hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-      <div className="row2">
-        <F id="c-name" label="Imię / nazwa"><input id="c-name" name="name" required maxLength={120} autoComplete="name" /></F>
-        <F id="c-mail" label="E-mail"><input id="c-mail" name="email" type="email" required maxLength={160} autoComplete="email" /></F>
+    <form className="form wiz" id={'wiz-' + kind} onSubmit={submit} noValidate>
+      <input className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={hp} onChange={(e) => setHp(e.target.value)} />
+      <div className="wiz-steps" aria-hidden="true">{steps.map((_, i) => <i key={i} className={i <= step ? 'on' : ''} />)}</div>
+      <div className="wiz-title"><h3 className="h3">{cur.title}</h3><small>Krok {step + 1} z {steps.length}</small></div>
+      <p className="muted" style={{ margin: '-10px 0 0', fontSize: 14 }}>{cur.sub}</p>
+      {cur.fields.filter(visible).map((f) => {
+        const id = `${kind}-${f.name}`;
+        if (f.t === 'chips') return (
+          <div className="field" key={f.name}><label>{f.label}{f.required ? ' *' : ''}{f.multi ? ' (możesz wybrać kilka)' : ''}</label>
+            <div className="chips" role="group" aria-label={f.label}>{f.options.map((o) => <button type="button" key={o} className={'chip-b' + (has(v, f.name, o) ? ' on' : '')} aria-pressed={has(v, f.name, o)} onClick={() => toggle(f, o)}>{o}</button>)}</div></div>
+        );
+        if (f.t === 'area') return <div className="field" key={f.name}><label htmlFor={id}>{f.label}{f.required ? ' *' : ''}</label><textarea id={id} value={v[f.name] || ''} onChange={(e) => set(f.name, e.target.value)} maxLength={4000} placeholder={f.placeholder} /></div>;
+        return <div className="field" key={f.name}><label htmlFor={id}>{f.label}{f.required ? ' *' : ''}</label><input id={id} type={f.t} value={v[f.name] || ''} onChange={(e) => set(f.name, e.target.value)} maxLength={f.max ?? 200} placeholder={f.placeholder} autoComplete={f.auto} /></div>;
+      })}
+      {last && (
+        <>
+          <div className="wiz-sum">{steps.slice(0, -1).flatMap((s) => s.fields).filter((f) => f.t === 'chips' && visible(f) && v[f.name]).map((f) => <div key={f.name}><b>{f.label}</b><span>{v[f.name]}</span></div>)}</div>
+          <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <span>Wyrażam zgodę na przetwarzanie danych w celu odpowiedzi na wiadomość. Szczegóły w <a href="/polityka-prywatnosci" style={{ textDecoration: 'underline' }}>polityce prywatności</a>.</span></label>
+        </>
+      )}
+      <div className="msg err" role="alert">{st.err}</div>
+      <div className="wiz-nav">
+        {step > 0 ? <button type="button" className="btn" onClick={() => { setSt({ ...st, err: '' }); setStep(step - 1); }}>← Wstecz</button> : <span />}
+        {last ? <button className="btn btn-primary" disabled={st.busy}>{st.busy ? 'Wysyłam…' : submitLabel}</button> : <button type="button" className="btn btn-primary" onClick={next}>Dalej →</button>}
       </div>
-      <div className="row2">
-        <F id="c-topic" label="Temat wiadomości"><select id="c-topic" name="topic" defaultValue={defaultTopic} required><option value="" disabled>Wybierz temat</option>{CONTACT_TOPICS.map((t) => <option key={t}>{t}</option>)}</select></F>
-        <F id="c-order" label="Numer zamówienia (opcjonalnie)"><input id="c-order" name="order" maxLength={40} placeholder="AM-1001" /></F>
-      </div>
-      <F id="c-msg" label="Wiadomość"><textarea id="c-msg" name="message" required minLength={10} maxLength={4000} /></F>
-      <Consent />
-      <button className="btn btn-primary" disabled={busy}>{busy ? 'Wysyłam…' : 'Wyślij wiadomość'}</button>
-      <div className="msg err" role="alert">{err}</div>
     </form>
   );
+}
+
+const PREF = ['E-mail', 'Telefon', 'Instagram (DM)'];
+
+export function ContactForm({ defaultTopic = '' }: { defaultTopic?: string }) {
+  const steps: Step[] = [
+    { title: 'Czego dotyczy wiadomość?', sub: 'Wybierz temat, dzięki temu trafi do właściwej osoby i dostaniesz konkretną odpowiedź.', fields: [
+      { t: 'chips', name: 'topic', label: 'Temat', options: CONTACT_TOPICS, required: true },
+      { t: 'text', name: 'order', label: 'Numer zamówienia', placeholder: 'AM-1001', max: 40, required: true, when: (v) => v.topic === 'Zamówienia' },
+      { t: 'text', name: 'media', label: 'Redakcja / medium', placeholder: 'np. nazwa portalu, kanału, programu', required: true, when: (v) => v.topic === 'Media' },
+      { t: 'text', name: 'deadline', label: 'Termin / deadline (opcjonalnie)', placeholder: 'np. do piątku', when: (v) => v.topic === 'Media' },
+    ] },
+    { title: 'Twoja wiadomość', sub: 'Napisz, w czym mogę pomóc. Im więcej szczegółów, tym szybciej wrócę z konkretną odpowiedzią.', fields: [
+      { t: 'area', name: 'message', label: 'Wiadomość', required: true, min: 10 },
+      { t: 'chips', name: 'pref', label: 'Jak mam się z Tobą skontaktować?', options: PREF },
+    ] },
+    { title: 'Twoje dane', sub: 'Tylko tyle, ile potrzeba, żeby odpisać.', fields: [
+      { t: 'text', name: 'name', label: 'Imię / nazwa', required: true, max: 120, auto: 'name' },
+      { t: 'email', name: 'email', label: 'Adres e-mail', required: true, max: 160, auto: 'email' },
+      { t: 'tel', name: 'phone', label: 'Telefon', max: 40, auto: 'tel', required: false, when: (v) => has(v, 'pref', 'Telefon') },
+      { t: 'text', name: 'instagram', label: 'Twój profil na Instagramie', max: 80, placeholder: '@twojprofil', when: (v) => has(v, 'pref', 'Instagram (DM)') },
+    ] },
+  ];
+  return <Wizard kind="kontakt" initial={defaultTopic ? { topic: defaultTopic } : undefined} steps={steps} submitLabel="Wyślij wiadomość" doneTitle="Dziękuję za kontakt!" doneText="Twoja wiadomość została wysłana, a na Twój adres wysłaliśmy potwierdzenie. Wrócę do Ciebie tak szybko, jak będzie to możliwe." />;
 }
 
 export function CollabForm() {
-  const { busy, ok, err, submit } = useSubmit('wspolpraca');
-  if (ok) return <Done title="Wiadomość wysłana" text="Dziękuję za kontakt. Zapoznam się z Twoją wiadomością i wrócę do Ciebie w sprawie dalszych kroków." />;
-  return (
-    <form className="form" onSubmit={submit}>
-      <input className="hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-      <div className="row2">
-        <F id="w-name" label="Imię i nazwisko / osoba kontaktowa"><input id="w-name" name="name" required maxLength={120} /></F>
-        <F id="w-company" label="Firma / marka"><input id="w-company" name="company" required maxLength={160} /></F>
-      </div>
-      <div className="row2">
-        <F id="w-mail" label="Adres e-mail"><input id="w-mail" name="email" type="email" required maxLength={160} /></F>
-        <F id="w-phone" label="Telefon"><input id="w-phone" name="phone" type="tel" maxLength={40} /></F>
-      </div>
-      <div className="row2">
-        <F id="w-www" label="Strona / Instagram / TikTok"><input id="w-www" name="link" maxLength={200} /></F>
-        <F id="w-type" label="Rodzaj współpracy"><select id="w-type" name="type" required defaultValue=""><option value="" disabled>Wybierz opcję</option>{COLLAB_TYPES.map((t) => <option key={t}>{t}</option>)}</select></F>
-      </div>
-      <F id="w-budget" label="Zakres / budżet / oferta"><input id="w-budget" name="budget" maxLength={200} /></F>
-      <F id="w-msg" label="Opis projektu"><textarea id="w-msg" name="message" required minLength={10} maxLength={4000} placeholder="Im więcej konkretów na początku, tym łatwiej przejść do kolejnego etapu rozmowy." /></F>
-      <Consent />
-      <button className="btn btn-primary" disabled={busy}>{busy ? 'Wysyłam…' : 'Wyślij zgłoszenie'}</button>
-      <div className="msg err" role="alert">{err}</div>
-    </form>
-  );
+  const steps: Step[] = [
+    { title: 'Jaką współpracę widzisz?', sub: 'Zaznacz wszystko, co Cię interesuje. Szczegóły dopracujemy w rozmowie.', fields: [
+      { t: 'chips', name: 'type', label: 'Rodzaj współpracy', options: COLLAB_TYPES, multi: true, required: true },
+      { t: 'chips', name: 'goal', label: 'Jaki jest Twój cel?', options: ['Zasięg i widoczność marki', 'Sprzedaż', 'Wizerunek i zaufanie', 'Content i materiały video', 'Wydarzenie / gala', 'Długofalowe partnerstwo'], multi: true },
+    ] },
+    { title: 'Kim jesteście?', sub: 'Kilka informacji o marce, żebym mógł się przygotować do rozmowy.', fields: [
+      { t: 'text', name: 'company', label: 'Firma / marka', required: true, max: 160 },
+      { t: 'text', name: 'link', label: 'Strona / Instagram / TikTok', max: 200, placeholder: 'https://' },
+      { t: 'chips', name: 'budget', label: 'Orientacyjny budżet', options: ['Do 5 tys. zł', '5–20 tys. zł', '20–50 tys. zł', 'Powyżej 50 tys. zł', 'Barter / produkty', 'Do ustalenia'] },
+      { t: 'chips', name: 'when', label: 'Kiedy chcecie ruszyć?', options: ['Od zaraz', 'W ciągu miesiąca', 'W ciągu kwartału', 'Jeszcze nie wiem'] },
+    ] },
+    { title: 'Opis i kontakt', sub: 'Opowiedz o pomyśle. Konkrety na początku skracają drogę do decyzji.', fields: [
+      { t: 'area', name: 'message', label: 'Opis projektu / oferty', required: true, min: 20, placeholder: 'Co proponujecie, czego oczekujecie i co możemy zrobić razem?' },
+      { t: 'text', name: 'name', label: 'Imię i nazwisko (osoba kontaktowa)', required: true, max: 120, auto: 'name' },
+      { t: 'email', name: 'email', label: 'Adres e-mail', required: true, max: 160, auto: 'email' },
+      { t: 'tel', name: 'phone', label: 'Telefon', max: 40, auto: 'tel' },
+    ] },
+  ];
+  return <Wizard kind="wspolpraca" steps={steps} submitLabel="Wyślij zgłoszenie" doneTitle="Zgłoszenie wysłane" doneText="Dziękuję za kontakt. Zapoznam się z propozycją i wrócę do Ciebie w sprawie dalszych kroków. Potwierdzenie znajdziesz w skrzynce e-mail." />;
 }
 
 export function TrainingForm() {
-  const { busy, ok, err, submit } = useSubmit('trening');
-  if (ok) return <Done title="Dziękuję za zgłoszenie!" text="Twoja wiadomość dotarła. Skontaktuję się z Tobą w sprawie kolejnych kroków." />;
-  return (
-    <form className="form" onSubmit={submit}>
-      <input className="hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-      <div className="row2">
-        <F id="t-name" label="Imię i nazwisko"><input id="t-name" name="name" required maxLength={120} /></F>
-        <F id="t-mail" label="E-mail"><input id="t-mail" name="email" type="email" required maxLength={160} /></F>
-      </div>
-      <div className="row2">
-        <F id="t-phone" label="Telefon"><input id="t-phone" name="phone" type="tel" required maxLength={40} /></F>
-        <F id="t-city" label="Miasto"><input id="t-city" name="city" required maxLength={80} /></F>
-      </div>
-      <div className="row2">
-        <F id="t-level" label="Poziom zaawansowania"><select id="t-level" name="level" required defaultValue=""><option value="" disabled>Wybierz poziom</option><option>Początkujący</option><option>Średnio-zaawansowany</option><option>Zaawansowany</option></select></F>
-        <F id="t-form" label="Forma treningu"><select id="t-form" name="form" required defaultValue=""><option value="" disabled>Wybierz formę</option>{TRAINING_FORMS.map((t) => <option key={t}>{t}</option>)}</select></F>
-      </div>
-      <F id="t-msg" label="Kilka słów o sobie i celu"><textarea id="t-msg" name="message" required minLength={10} maxLength={4000} /></F>
-      <Consent />
-      <button className="btn btn-primary" disabled={busy}>{busy ? 'Wysyłam…' : 'Wyślij zgłoszenie'}</button>
-      <div className="msg err" role="alert">{err}</div>
-    </form>
-  );
+  const steps: Step[] = [
+    { title: 'Jak chcesz trenować?', sub: 'Wybierz formę, poziom i cel. Na tej podstawie dobiorę plan.', fields: [
+      { t: 'chips', name: 'form', label: 'Forma treningu', options: TRAINING_FORMS, required: true },
+      { t: 'chips', name: 'level', label: 'Poziom zaawansowania', options: ['Początkujący', 'Średnio-zaawansowany', 'Zaawansowany'], required: true },
+      { t: 'chips', name: 'goal', label: 'Cel', options: ['Kondycja i zdrowie', 'Redukcja wagi', 'Technika boksu / kickboxingu', 'Sparingi', 'Start w zawodach / na gali', 'Samoobrona', 'Przygotowanie mentalne'], multi: true, required: true },
+    ] },
+    { title: 'Kiedy i gdzie?', sub: 'Dopasujemy trening do Twojego grafiku.', fields: [
+      { t: 'text', name: 'city', label: 'Miasto', required: true, max: 80, auto: 'address-level2' },
+      { t: 'chips', name: 'freq', label: 'Ile razy w tygodniu?', options: ['1×', '2×', '3×', '4× i więcej'] },
+      { t: 'chips', name: 'avail', label: 'Kiedy możesz trenować?', options: ['Dni powszednie – rano', 'Dni powszednie – popołudnie', 'Dni powszednie – wieczór', 'Weekend'], multi: true },
+      { t: 'chips', name: 'exp', label: 'Doświadczenie w sportach walki', options: ['Brak', 'Do 1 roku', '1–3 lata', 'Powyżej 3 lat'] },
+    ] },
+    { title: 'Opowiedz o sobie', sub: 'Kontuzje i ograniczenia są ważne dla bezpieczeństwa treningu.', fields: [
+      { t: 'area', name: 'message', label: 'Kilka słów o sobie i celu', required: true, min: 10 },
+      { t: 'area', name: 'health', label: 'Kontuzje / ograniczenia zdrowotne (opcjonalnie)' },
+      { t: 'text', name: 'name', label: 'Imię i nazwisko', required: true, max: 120, auto: 'name' },
+      { t: 'email', name: 'email', label: 'Adres e-mail', required: true, max: 160, auto: 'email' },
+      { t: 'tel', name: 'phone', label: 'Telefon', required: true, max: 40, auto: 'tel' },
+    ] },
+  ];
+  return <Wizard kind="trening" steps={steps} submitLabel="Wyślij zgłoszenie" doneTitle="Dziękuję za zgłoszenie!" doneText="Twoje zgłoszenie dotarło. Skontaktuję się z Tobą w sprawie terminu i kolejnych kroków. Potwierdzenie wysłaliśmy na Twój e-mail." />;
 }
 
 // „Powiadom mnie o starcie pre-orderu”.

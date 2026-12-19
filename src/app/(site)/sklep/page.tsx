@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { BoxStatus, FaqSection, Head, PageHero, Rv, ShopCountdown } from '@/components/Sections';
+import { LevitatingBox } from '@/components/LevitatingBox';
 import { ProductCard } from '@/components/ProductCard';
 import { getProducts, getSettings, shopState } from '@/lib/content';
 import { effectiveStatus } from '@/content/shop';
 import { BRAND_PILLARS, FAQ_SHOP } from '@/content/site';
 
-export const metadata: Metadata = { title: 'Oficjalny sklep', description: 'Oficjalny sklep ARMIA MATRIXA™: limitowane dropy, pre-ordery i produkty #TEAMMATRIX.' };
+export const metadata: Metadata = { title: 'Sklep', description: 'Oficjalny sklep ARMIA MATRIXA™: limitowane dropy, pre-ordery i produkty #TEAMMATRIX.' };
 
 export default async function Sklep() {
   const [products, settings] = await Promise.all([getProducts(), getSettings()]);
@@ -28,6 +29,7 @@ export default async function Sklep() {
           <div className="pgrid">{upcoming.map((p) => <Rv key={p.slug}><ProductCard p={p} /></Rv>)}</div>
         </div></section>
       )}
+      <LevitatingBox href="/sklep/limitowany-box" cta="Szczegóły BOXa" />
       {!shop.isOpen && <ShopCountdown settings={settings} nextDropAt={shop.nextDropAt} shopOpen={false} />}
       {!shop.isOpen && <BoxStatus progress={settings.box_progress} />}
       {archive.length > 0 && (

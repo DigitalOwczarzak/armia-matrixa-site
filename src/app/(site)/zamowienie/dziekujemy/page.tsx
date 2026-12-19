@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Rv } from '@/components/Sections';
 import { ClearCart } from '@/components/ClearCart';
 
-export const metadata: Metadata = { title: 'Dziękujemy za zamówienie', robots: { index: false } };
+export const metadata: Metadata = { title: 'Dziękujemy', robots: { index: false } };
 
 export default async function Thanks({ searchParams }: { searchParams: Promise<{ o?: string }> }) {
   const { o } = await searchParams;

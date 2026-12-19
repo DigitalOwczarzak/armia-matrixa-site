@@ -13,7 +13,7 @@ const dateOrNull = (v: unknown) => { const t = v ? Date.parse(String(v)) : NaN; 
 const list = (v: unknown, max = 40) => (Array.isArray(v) ? v : String(v ?? '').split(/\n|,/)).map((x) => String(x).trim()).filter(Boolean).slice(0, max);
 
 const ORDER_STATUS = ['pending', 'paid', 'packed', 'shipped', 'delivered', 'cancelled', 'refunded'];
-const SETTING_KEYS = ['next_drop_at', 'next_drop_title', 'next_drop_text', 'announcement', 'box_progress', 'hero_video', 'hero_image', 'ticker', 'pwa_enabled', 'push_enabled', 'push_title', 'push_body'];
+const SETTING_KEYS = ['next_drop_at', 'next_drop_title', 'next_drop_text', 'announcement', 'box_progress', 'hero_video', 'hero_image', 'ticker', 'pwa_enabled', 'push_enabled', 'push_title', 'push_body', 'stat_instagram', 'stat_tiktok', 'stat_facebook', 'stat_youtube', 'stat_likes'];
 
 export async function GET(req: Request, { params }: Ctx) {
   const { admin, res } = await adminOrFail(req);
@@ -118,6 +118,7 @@ export async function POST(req: Request, { params }: Ctx) {
           let value: unknown = raw;
           if (key === 'next_drop_at') { const d = dateOrNull(raw); if (!d) return bad('Nieprawidłowa data startu.'); value = d; }
           else if (key === 'box_progress') value = Math.min(100, Math.max(0, intOrNull(raw) ?? 0));
+          else if (key.startsWith('stat_')) value = Math.min(1e9, Math.max(0, intOrNull(raw) ?? 0));
           else if (key === 'ticker') value = list(raw, 20);
           else if (key === 'pwa_enabled' || key === 'push_enabled') value = raw === true || raw === 'true';
           else value = str(raw, 600);

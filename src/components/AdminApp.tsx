@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Logo } from '@/components/Logo';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { money } from '@/content/shop';
+import { DEFAULT_SETTINGS, money } from '@/content/shop';
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const TABS = [['dash', 'Przegląd'], ['orders', 'Zamówienia'], ['products', 'Produkty'], ['settings', 'Odliczanie i strona'], ['submissions', 'Zgłoszenia'], ['partners', 'Partnerzy'], ['push', 'Push i aplikacja'], ['subscribers', 'Lista e-mail'], ['customers', 'Klienci'], ['security', 'Bezpieczeństwo']] as const;
@@ -253,6 +253,10 @@ function Settings({ say }: { say: (t: string) => void }) {
         <div className="field"><label>Tytuł odliczania</label><input name="next_drop_title" defaultValue={v.next_drop_title ?? 'Kolejny pre-order'} maxLength={120} /></div>
         <div className="field"><label>Opis odliczania</label><textarea name="next_drop_text" defaultValue={v.next_drop_text ?? ''} style={{ minHeight: 90 }} maxLength={600} /></div>
         <div className="field"><label>Postęp produkcji BOXa (0–100%, 0 = ukryj pasek)</label><input name="box_progress" defaultValue={v.box_progress ?? 0} inputMode="numeric" /></div>
+        <div className="notice" style={{ margin: '4px 0 14px' }}>Statystyki zasięgów (animowane liczniki na stronie głównej i w zakładce Statystyki). Wpisz aktualną liczbę obserwujących, np. 46200.</div>
+        {([['stat_instagram', 'Instagram: obserwujący'], ['stat_tiktok', 'TikTok: obserwujący'], ['stat_facebook', 'Facebook: obserwujący'], ['stat_youtube', 'YouTube: subskrybenci (0 = ukryj liczbę)'], ['stat_likes', 'Łączna liczba polubień']] as const).map(([k, l]) => (
+          <div className="field" key={k}><label>{l}</label><input name={k} inputMode="numeric" defaultValue={v[k] ?? DEFAULT_SETTINGS[k]} /></div>
+        ))}
         <div className="field"><label>Wideo w hero (adres MP4)</label><input name="hero_video" defaultValue={v.hero_video ?? ''} placeholder="/video/hero.mp4" /></div>
         <div className="field"><label>Zdjęcie w hero (adres)</label><input name="hero_image" defaultValue={v.hero_image ?? ''} placeholder="/img/hero.webp" /></div>
         <div className="field"><label>Taśma informacyjna (jedna linia = jeden komunikat, puste = domyślna)</label><textarea name="ticker" defaultValue={(v.ticker as string[] | undefined)?.join('\n') ?? ''} style={{ minHeight: 140 }} /></div>

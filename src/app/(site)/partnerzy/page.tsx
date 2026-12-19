@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PartnerSpotlight } from '@/components/Spotlight';
 import { Head, PageHero, PartnerLogo, Rv } from '@/components/Sections';
 import { getPartners } from '@/lib/content';
 import { PARTNER_GROUPS } from '@/content/site';
 
-export const metadata: Metadata = { title: 'Partnerzy, sponsorzy i kluby', description: 'Ludzie, marki i kluby, które tworzą drogę MATRIXA i rozwój projektu ARMIA MATRIXA™.' };
+export const metadata: Metadata = { title: 'Partnerzy', description: 'Ludzie, marki i kluby, które tworzą drogę MATRIXA i rozwój projektu ARMIA MATRIXA™.' };
 
 export default async function Partnerzy() {
   const partners = await getPartners();
@@ -13,6 +14,7 @@ export default async function Partnerzy() {
       <PageHero eyebrow="#TEAMMATRIX · Wsparcie" title={<>Ludzie, którzy <span className="glowtext">tworzą tę drogę</span></>} text="ARMIA MATRIXA™ nie powstałaby bez ludzi, marek, klubów, sponsorów i partnerów, którzy są częścią tej historii. Każdy z nich dokłada swoją cegiełkę do sportowej drogi MATRIXA oraz rozwoju całego projektu.">
         <div className="btn-row" style={{ marginTop: 28 }}><Link href="/wspolpraca" className="btn btn-primary">Zostań partnerem</Link><Link href="/kontakt" className="btn">Skontaktuj się ze mną</Link></div>
       </PageHero>
+      <section className="sec-tight"><div className="wrap"><Rv><Head eyebrow="W świetle reflektorów" title={<>Poznaj ludzi i marki <span className="glowtext">za Armią</span></>} /></Rv><Rv><PartnerSpotlight partners={partners} /></Rv></div></section>
       {PARTNER_GROUPS.map((g) => {
         const list = partners.filter((p) => p.group === g.key);
         if (!list.length) return null;

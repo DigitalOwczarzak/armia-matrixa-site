@@ -5,9 +5,10 @@ import { SITE } from '@/content/site';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: { default: 'ARMIA MATRIXA™ | Oficjalna strona i sklep Michała „MATRIX” Królika', template: '%s | ARMIA MATRIXA™' },
+  title: { default: 'ARMIA MATRIXA™ | Oficjalna strona Michała „MATRIX” Królika', template: 'ARMIA MATRIXA™ | %s' },
   description: '22-krotny Mistrz Polski w Kickboxingu, zawodnik FAME MMA. Oficjalny sklep ARMIA MATRIXA™, walki, treningi personalne i #TEAMMATRIX.',
-  openGraph: { type: 'website', locale: 'pl_PL', siteName: 'ARMIA MATRIXA™', images: [{ url: '/img/gala-20-12-2026.webp' }] },
+  openGraph: { type: 'website', locale: 'pl_PL', siteName: 'ARMIA MATRIXA™', images: [{ url: '/img/og.jpg', width: 1200, height: 630, alt: 'ARMIA MATRIXA™ – więcej niż sport. #TEAMMATRIX' }] },
+  twitter: { card: 'summary_large_image', images: ['/img/og.jpg'] },
   icons: { icon: '/logos/am-mark.png' },
 };
 export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme: dark)', color: '#02050c' }, { media: '(prefers-color-scheme: light)', color: '#ffffff' }] };

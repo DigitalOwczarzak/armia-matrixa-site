@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { PageHero } from '@/components/Sections';
 
-export const metadata: Metadata = { title: 'Regulamin sklepu' };
+export const metadata: Metadata = { title: 'Regulamin' };
 
 const TODO = '[DO UZUPEŁNIENIA]';
 

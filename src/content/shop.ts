@@ -28,6 +28,16 @@ const SIZES = ['S', 'M', 'L', 'XL', '2XL', '3XL'];
 
 export const SEED_PRODUCTS: Product[] = [
   {
+    slug: 'smycz-team-matrix',
+    name: 'Smycz TEAM MATRIX™',
+    tagline: 'Niebieska smycz · #TEAMMATRIX',
+    description: 'Niebieska smycz z napisem TEAM MATRIX. Praktyczny dodatek na klucze, karnet i identyfikator, a przy okazji sposób, by pokazać, że jesteś częścią Armii. Wysyłka InPost.',
+    includes: ['Smycz TEAM MATRIX', 'Karabińczyk'],
+    price_cents: 1499, compare_cents: null, status: 'open', drop_name: 'Akcesoria #TEAMMATRIX',
+    starts_at: null, ends_at: null,
+    ships_text: 'Wysyłka InPost w 2–3 dni robocze', images: ['/products/smycz-team-matrix.webp'], sizes: [], limit_qty: null, free_shipping: false, sort: 0,
+  },
+  {
     slug: 'limitowany-box',
     name: 'Limitowany BOX ARMIA MATRIXA™',
     tagline: 'Pre-order · limitowana edycja · 50 sztuk',
@@ -35,7 +45,7 @@ export const SEED_PRODUCTS: Product[] = [
     includes: ['T-shirt', 'Czapka zimowa', 'Smyczka z karabińczykiem', '2 × plakat A3 z autografem', '5 × naklejka 10×10 cm'],
     price_cents: 17999, compare_cents: null, status: 'closed', drop_name: 'Limitowany BOX',
     starts_at: '2026-11-13T18:00:00+01:00', ends_at: '2026-11-29T20:00:00+01:00',
-    ships_text: 'Wysyłka InPost 15–17.12.2026', images: ['/products/limitowany-box.png'], sizes: SIZES, limit_qty: 50, free_shipping: false, sort: 1,
+    ships_text: 'Wysyłka InPost 15–17.12.2026', images: ['/products/limitowany-box.webp'], sizes: SIZES, limit_qty: 50, free_shipping: false, sort: 1,
   },
   {
     slug: 'jesienny-zestaw',
@@ -91,6 +101,11 @@ export const DEFAULT_SETTINGS = {
   hero_video: '/video/hero.mp4',
   hero_image: '/img/hero-poster.webp',
   ticker: [] as string[],
+  stat_instagram: 29500,
+  stat_tiktok: 46200,
+  stat_facebook: 35000,
+  stat_youtube: 0,
+  stat_likes: 240000,
   pwa_enabled: true,
   push_enabled: true,
   push_title: 'ARMIA MATRIXA™: {imie}, start!',
