@@ -790,3 +790,13 @@ html { scroll-padding-top: 120px; overscroll-behavior-y: none; }
 @keyframes aiDot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-4px); } }
 @media (max-width: 560px) { .ai-fab-t { display: none; } .ai-fab { padding: 0 6px; } .ai-panel { left: 8px; right: 8px; width: auto; bottom: 76px; height: min(70svh, 560px); } }
 .snow-btn { left: auto; right: 16px; }
+
+/* ───── Strona przedpremierowa ───── */
+.gate { min-height: 100svh; display: grid; place-items: center; padding: 40px 20px; position: relative; overflow: hidden; text-align: center; }
+.gate-in { position: relative; width: min(760px, 100%); display: grid; justify-items: center; }
+.gate-logo .mlogo-img { width: 120px; height: 86px; }
+.gate .display { font-size: clamp(34px, 7vw, 72px); }
+.gate-form { margin-top: 40px; width: min(440px, 100%); display: grid; gap: 10px; text-align: left; }
+.gate-row { display: flex; gap: 8px; }
+.gate-row input { flex: 1; min-width: 0; padding: 14px 16px; background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text); font: 600 16px var(--font); }
+.gate-row input:focus { outline: none; border-color: var(--blue-2); }
