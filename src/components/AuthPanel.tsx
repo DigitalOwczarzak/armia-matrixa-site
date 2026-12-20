@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { Logo } from '@/components/Logo';
+import { LoginBrand } from '@/components/Panel';
 
 type Mode = 'login' | 'register' | 'forgot';
 
@@ -45,11 +45,11 @@ export function AuthPanel({ notice }: { notice?: { kind: 'ok' | 'err'; text: str
   };
 
   return (
-    <div className="auth-wrap">
+    <div className="auth-wrap lg2-wrap">
       <div className="beam" aria-hidden="true" />
+      <LoginBrand kind="customer" />
       <div className="auth-card rv in">
-        <div style={{ display: 'grid', placeItems: 'center', marginBottom: 20 }}><Link href="/" aria-label="Strona główna"><Logo name="am-mark" /></Link></div>
-        <div className="eyebrow" style={{ justifyContent: 'center', width: '100%' }}>Strefa klienta · #TEAMMATRIX</div>
+        <div className="eyebrow">Zaloguj się lub załóż konto</div>
         {mode !== 'forgot' && (
           <div className="auth-tabs" role="tablist">
             <button role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'on' : ''} onClick={() => { setMode('login'); setMsg(null); }}>Logowanie</button>

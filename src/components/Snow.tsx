@@ -1,7 +1,35 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 
-// Padający śnieg (canvas) z przełącznikiem w lewym dolnym rogu. Wyłączony domyślnie przy „ogranicz ruch”.
+// Padający śnieg: prawdziwe, sześcioramienne płatki (kryształki) rysowane na canvasie. Przełącznik w prawym dolnym rogu.
+type Sprite = HTMLCanvasElement;
+function drawFlake(size: number, kind: number, color: string): Sprite {
+  const dpr = 2, c = document.createElement('canvas');
+  c.width = c.height = Math.ceil(size * dpr); const g = c.getContext('2d')!;
+  g.scale(dpr, dpr); g.translate(size / 2, size / 2);
+  g.strokeStyle = color; g.fillStyle = color; g.lineCap = 'round';
+  const R = size / 2 - 1;
+  g.lineWidth = Math.max(0.7, size / 16);
+  for (let i = 0; i < 6; i++) {
+    g.save(); g.rotate((i * Math.PI) / 3);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+    if (kind === 0) { // klasyczna gwiazdka z rozwidleniami
+      for (const f of [0.42, 0.68]) { const y = -R * f, l = R * (f < 0.5 ? 0.36 : 0.26); g.beginPath(); g.moveTo(0, y); g.lineTo(-l * 0.8, y - l * 0.6); g.moveTo(0, y); g.lineTo(l * 0.8, y - l * 0.6); g.stroke(); }
+    } else if (kind === 1) { // pierzasta
+      for (const f of [0.3, 0.5, 0.7]) { const y = -R * f, l = R * 0.22; g.beginPath(); g.moveTo(-l, y - l * 0.7); g.lineTo(0, y); g.lineTo(l, y - l * 0.7); g.stroke(); }
+    } else if (kind === 2) { // z rombami na końcach
+      const y = -R * 0.72; g.beginPath(); g.moveTo(0, -R); g.lineTo(R * 0.14, y); g.lineTo(0, -R * 0.5); g.lineTo(-R * 0.14, y); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(0, -R * 0.3); g.lineTo(-R * 0.2, -R * 0.45); g.moveTo(0, -R * 0.3); g.lineTo(R * 0.2, -R * 0.45); g.stroke();
+    } else { // prosta z kropką
+      g.beginPath(); g.arc(0, -R, Math.max(0.8, size / 14), 0, 6.283); g.fill();
+      g.beginPath(); g.moveTo(-R * 0.22, -R * 0.55); g.lineTo(0, -R * 0.4); g.lineTo(R * 0.22, -R * 0.55); g.stroke();
+    }
+    g.restore();
+  }
+  g.beginPath(); g.arc(0, 0, Math.max(1, size / 14), 0, 6.283); g.fill();
+  return c;
+}
+
 export function Snow() {
   const ref = useRef<HTMLCanvasElement>(null);
   const [on, setOn] = useState<boolean | null>(null);
@@ -15,30 +43,39 @@ export function Snow() {
     if (!on) return;
     const cv = ref.current!;
     const ctx = cv.getContext('2d')!;
-    let w = 0, h = 0, raf = 0, last = 0;
+    let w = 0, h = 0, raf = 0, last = 0, sprites: Sprite[][] = [], theme = '';
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    type Flake = { x: number; y: number; r: number; v: number; s: number; p: number };
+    const SIZES = [9, 13, 18, 26, 36];
+    const build = () => {
+      const lt = document.documentElement.dataset.theme === 'light'; theme = lt ? 'l' : 'd';
+      const col = lt ? 'rgba(40,110,240,.92)' : 'rgba(240,247,255,.96)';
+      sprites = SIZES.map((s) => [0, 1, 2, 3].map((k) => drawFlake(s, k, col)));
+    };
+    type Flake = { x: number; y: number; z: number; k: number; v: number; s: number; p: number; a: number; rot: number; vr: number; o: number };
     let flakes: Flake[] = [];
-    const make = (top = false): Flake => ({ x: Math.random() * w, y: top ? -10 : Math.random() * h, r: 0.8 + Math.random() * 2.6, v: 24 + Math.random() * 46, s: 0.4 + Math.random() * 1.1, p: Math.random() * 6.28 });
+    const make = (top = false): Flake => {
+      const z = Math.min(4, Math.floor(Math.pow(Math.random(), 1.5) * 5));
+      return { x: Math.random() * w, y: top ? -40 : Math.random() * h, z, k: Math.floor(Math.random() * 4), v: 20 + z * 9 + Math.random() * 22, s: 0.4 + Math.random() * 0.9, p: Math.random() * 6.28, a: 10 + z * 6, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 1.1, o: 0.45 + z * 0.12 };
+    };
     const resize = () => {
       w = innerWidth; h = innerHeight; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.round(Math.min(150, Math.max(46, (w * h) / 14000)));
+      const n = Math.round(Math.min(90, Math.max(28, (w * h) / 22000)));
       flakes = Array.from({ length: n }, () => make());
     };
-    resize();
-    const light = () => document.documentElement.dataset.theme === 'light';
+    build(); resize();
     const frame = (t: number) => {
       const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
+      const now = document.documentElement.dataset.theme === 'light' ? 'l' : 'd';
+      if (now !== theme) build();
       ctx.clearRect(0, 0, w, h);
-      const lt = light();
       for (const f of flakes) {
-        f.y += f.v * dt; f.p += f.s * dt; f.x += Math.sin(f.p) * 14 * dt;
-        if (f.y > h + 8) Object.assign(f, make(true));
-        if (f.x < -8) f.x = w + 8; else if (f.x > w + 8) f.x = -8;
-        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283);
-        ctx.fillStyle = lt ? `rgba(30,100,235,${0.25 + f.r / 6})` : `rgba(235,244,255,${0.35 + f.r / 5})`;
-        ctx.fill();
+        f.y += f.v * dt; f.p += f.s * dt; f.rot += f.vr * dt;
+        const x = f.x + Math.sin(f.p) * f.a;
+        if (f.y > h + 40) Object.assign(f, make(true));
+        const sp = sprites[f.z][f.k], sz = SIZES[f.z];
+        ctx.globalAlpha = f.o; ctx.save(); ctx.translate(x, f.y); ctx.rotate(f.rot); ctx.drawImage(sp, -sz / 2, -sz / 2, sz, sz); ctx.restore();
       }
+      ctx.globalAlpha = 1;
       raf = requestAnimationFrame(frame);
     };
     const vis = () => { cancelAnimationFrame(raf); if (!document.hidden) { last = 0; raf = requestAnimationFrame(frame); } };

@@ -37,7 +37,7 @@ export function Header({ nextDropAt, shopOpen, loggedIn }: { nextDropAt: number 
     <>
       <header className={'hdr' + (solid ? ' is-solid' : '')}>
         <div className="wrap hdr-in">
-          <Link href="/" className="mlogo" aria-label="ARMIA MATRIXA™ – strona główna"><Logo name="am-mark" /></Link>
+          <Link href="/" className="mlogo" aria-label="ARMIA MATRIXA™ – strona główna"><img className="mlogo-c" src="/logos/am-color.webp" alt="" width="64" height="45" decoding="async" /></Link>
           <nav className="hdr-nav" aria-label="Główne">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className={'nav-a' + (active(n.href) ? ' is-active' : '') + (n.shop ? ' nav-shop' : '')}>
@@ -59,7 +59,7 @@ export function Header({ nextDropAt, shopOpen, loggedIn }: { nextDropAt: number 
 
       <div className={'drawer-veil' + (menu ? ' on' : '')} onClick={() => setMenu(false)} />
       <aside className={'drawer' + (menu ? ' on' : '')} aria-hidden={!menu} aria-label="Menu">
-        <div className="drawer-head"><Logo name="am-mark" className="mlogo-img" /><button className="ibtn" onClick={() => setMenu(false)} aria-label="Zamknij menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
+        <div className="drawer-head"><img className="mlogo-c" src="/logos/am-color.webp" alt="ARMIA MATRIXA™" width="64" height="45" /><button className="ibtn" onClick={() => setMenu(false)} aria-label="Zamknij menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
         <div className="drawer-body">
           <nav className="mnav">
             {NAV.map((n) => (

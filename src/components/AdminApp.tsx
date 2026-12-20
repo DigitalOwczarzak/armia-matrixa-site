@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Logo } from '@/components/Logo';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { NavIcon, PanelShell, Roll, Skel } from '@/components/Panel';
 import { DEFAULT_SETTINGS, money } from '@/content/shop';
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -26,19 +27,20 @@ export function AdminApp({ admin }: { admin: { email: string; name: string } }) 
   const logout = async () => { await api('logout', 'POST', {}); router.refresh(); };
 
   return (
-    <div className="dash is-admin">
+    <PanelShell className="dash is-admin" title="Panel administratora">
       <aside className="side">
-        <div className="mlogo"><Logo name="am-mark" /></div>
-        {TABS.map(([k, l]) => <button key={k} className="sl" onClick={() => setTab(k)} style={tab === k ? { background: 'var(--blue)', color: '#fff' } : undefined}>{l}</button>)}
+        <div className="mlogo"><img className="mlogo-c" src="/logos/am-color.webp" alt="ARMIA MATRIXA™" width="64" height="45" /></div>
+        {TABS.map(([k, l]) => <button key={k} className={'sl' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}><NavIcon k={k} /><span>{l}</span></button>)}
         <div className="sp" />
         <div style={{ padding: '4px 12px' }}><ThemeToggle /></div>
-        <button className="sl" onClick={logout}>Wyloguj ({admin.email.split('@')[0]})</button>
+        <button className="sl" onClick={logout}><NavIcon k="out" /><span>Wyloguj ({admin.email.split('@')[0]})</span></button>
       </aside>
       <div className="dash-main">
         <div className="atop">
           <div><small className="live"><i />Dane na żywo</small><div className="hello">Cześć, <b>{admin.name.split(' ')[0] || 'Admin'}</b></div></div>
           <a className="btn btn-sm" href="/" target="_blank" rel="noreferrer">Podgląd strony ↗</a>
         </div>
+        <div key={tab} className="tabin">
         {tab === 'dash' && <Dashboard />}
         {tab === 'orders' && <Orders say={say} />}
         {tab === 'products' && <Products say={say} />}
@@ -50,9 +52,10 @@ export function AdminApp({ admin }: { admin: { email: string; name: string } }) 
         {tab === 'mailing' && <Mailing say={say} />}
         {tab === 'customers' && <Customers />}
         {tab === 'security' && <Security say={say} />}
+        </div>
       </div>
       <div className={'toast' + (toast ? ' on' : '')} role="status">{toast}</div>
-    </div>
+    </PanelShell>
   );
 }
 
@@ -74,24 +77,25 @@ function Dashboard() {
     <>
       <Title sub="Podsumowanie sklepu i strony">Przegląd</Title>
       <Err e={err} />
+      {!s && !err && <><Skel /><div className="card skel" style={{ height: 220, marginBottom: 26 }} /></>}
       {s && (<>
         <div className="kpis">
-          <div className="card kpi"><small>Przychód (opłacone)</small><b>{money(Number(s.orders.revenue))}</b></div>
-          <div className="card kpi"><small>Zamówienia opłacone</small><b>{s.orders.paid}</b></div>
-          <div className="card kpi"><small>Do spakowania</small><b>{s.orders.to_pack}</b></div>
-          <div className="card kpi"><small>Nowe zgłoszenia</small><b>{s.submissions.new_msgs}</b></div>
-          <div className="card kpi"><small>Zapisani na start</small><b>{s.subscribers}</b></div>
-          <div className="card kpi"><small>Klienci z kontem</small><b>{s.customers}</b></div>
+          <div className="card kpi"><small>Przychód (opłacone)</small><b><Roll to={Number(s.orders.revenue)} f={money} /></b></div>
+          <div className="card kpi"><small>Zamówienia opłacone</small><b><Roll to={Number(s.orders.paid)} /></b></div>
+          <div className="card kpi"><small>Do spakowania</small><b><Roll to={Number(s.orders.to_pack)} /></b></div>
+          <div className="card kpi"><small>Nowe zgłoszenia</small><b><Roll to={Number(s.submissions.new_msgs)} /></b></div>
+          <div className="card kpi"><small>Zapisani na start</small><b><Roll to={Number(s.subscribers)} /></b></div>
+          <div className="card kpi"><small>Klienci z kontem</small><b><Roll to={Number(s.customers)} /></b></div>
         </div>
         <div className="card" style={{ marginBottom: 26 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}><h2 className="h3">Przychód · 30 dni</h2><span className="muted">{money(s.daily.reduce((a: number, d: Row) => a + Number(d.cents), 0))}</span></div>
           <Bars data={s.daily} />
         </div>
         <div className="kpis">
-          <div className="card kpi"><small>Średnia wartość zamówienia</small><b>{money(s.growth?.aov ?? 0)}</b></div>
-          <div className="card kpi"><small>Nowi klienci · 30 dni</small><b>{s.growth?.customers30 ?? 0}</b></div>
-          <div className="card kpi"><small>Nowi zapisani · 30 dni</small><b>{s.growth?.subs30 ?? 0}</b></div>
-          <div className="card kpi"><small>Oczekują na płatność</small><b>{s.orders.pending}</b></div>
+          <div className="card kpi"><small>Średnia wartość zamówienia</small><b><Roll to={Number(s.growth?.aov ?? 0)} f={money} /></b></div>
+          <div className="card kpi"><small>Nowi klienci · 30 dni</small><b><Roll to={Number(s.growth?.customers30 ?? 0)} /></b></div>
+          <div className="card kpi"><small>Nowi zapisani · 30 dni</small><b><Roll to={Number(s.growth?.subs30 ?? 0)} /></b></div>
+          <div className="card kpi"><small>Oczekują na płatność</small><b><Roll to={Number(s.orders.pending)} /></b></div>
         </div>
         <div className="grid g3" style={{ marginBottom: 26 }}>
           <div className="card"><h2 className="h3" style={{ marginBottom: 12 }}>Zamówienia wg statusu</h2><Hbars rows={(s.byStatus ?? []).map((r: Row) => [ORDER_STATUS[r.status]?.[0] ?? r.status, r.n])} /></div>

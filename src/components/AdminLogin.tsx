@@ -1,8 +1,8 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Logo } from '@/components/Logo';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { LoginBrand } from '@/components/Panel';
 
 const post = async (url: string, data: unknown) => {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
@@ -32,12 +32,12 @@ export function AdminLogin({ gate }: { gate: string }) {
   };
 
   return (
-    <div className="auth-wrap">
+    <div className="auth-wrap lg2-wrap">
+      <LoginBrand kind="admin" />
       <div className="beam" aria-hidden="true" />
       <div style={{ position: 'fixed', top: 18, right: 18 }}><ThemeToggle /></div>
       <div className="auth-card">
-        <div style={{ display: 'grid', placeItems: 'center', marginBottom: 18 }}><Logo name="am-mark" /></div>
-        <div className="eyebrow" style={{ justifyContent: 'center', width: '100%' }}>Panel administratora</div>
+        <div className="eyebrow">Logowanie</div><h1 className="h3" style={{ margin: '4px 0 18px' }}>Panel administratora</h1>
         <form className="form" onSubmit={submit} key={step}>
           {step === 'creds' && (<>
             <div className="field"><label htmlFor="ad-mail">E-mail</label><input id="ad-mail" name="email" type="email" required autoComplete="username" /></div>

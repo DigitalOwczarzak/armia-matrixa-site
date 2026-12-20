@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Logo } from '@/components/Logo';
 import { money } from '@/content/shop';
+import { NavIcon, PanelShell } from '@/components/Panel';
 
 export type OrderRow = { number: string; status: string; total_cents: number; created_at: string; tracking: string | null; shipping_method: string; locker: string | null; items: { name: string; size: string; qty: number }[] };
 const STATUS: Record<string, [string, string]> = { pending: ['Oczekuje na płatność', 'warn'], paid: ['Opłacone', 'ok'], packed: ['Spakowane', 'blue'], shipped: ['Wysłane', 'blue'], delivered: ['Dostarczone', 'ok'], cancelled: ['Anulowane', 'bad'], refunded: ['Zwrócone', 'bad'] };
@@ -38,19 +39,20 @@ export function AccountDashboard({ user, orders, msgs = [] }: { user: { name: st
   const logout = async () => { await fetch('/api/auth/logout', { method: 'POST' }); router.refresh(); };
 
   return (
-    <div className="dash">
+    <PanelShell className="dash" title="Strefa klienta">
       <aside className="side">
         <Link href="/" className="mlogo" aria-label="Strona główna"><Logo name="am-mark" /></Link>
-        <button className={'sl' + (tab === 'orders' ? ' on' : '')} style={tab === 'orders' ? { background: 'var(--blue)', color: '#fff' } : undefined} onClick={() => { setTab('orders'); setMsg(null); }}>Moje zamówienia</button>
-        <button className="sl" style={tab === 'msgs' ? { background: 'var(--blue)', color: '#fff' } : undefined} onClick={() => { setTab('msgs'); setMsg(null); }}>Moje wiadomości{msgs.length ? ` (${msgs.length})` : ''}</button>
-        <button className="sl" style={tab === 'data' ? { background: 'var(--blue)', color: '#fff' } : undefined} onClick={() => { setTab('data'); setMsg(null); }}>Dane konta</button>
-        <button className="sl" style={tab === 'pw' ? { background: 'var(--blue)', color: '#fff' } : undefined} onClick={() => { setTab('pw'); setMsg(null); }}>Zmiana hasła</button>
+        <button className={'sl' + (tab === 'orders' ? ' on' : '')} onClick={() => { setTab('orders'); setMsg(null); }}><NavIcon k="orders" />Moje zamówienia</button>
+        <button className={'sl' + (tab === 'msgs' ? ' on' : '')} onClick={() => { setTab('msgs'); setMsg(null); }}><NavIcon k="msgs" />Moje wiadomości{msgs.length ? ` (${msgs.length})` : ''}</button>
+        <button className={'sl' + (tab === 'data' ? ' on' : '')} onClick={() => { setTab('data'); setMsg(null); }}><NavIcon k="data" />Dane konta</button>
+        <button className={'sl' + (tab === 'pw' ? ' on' : '')} onClick={() => { setTab('pw'); setMsg(null); }}><NavIcon k="pw" />Zmiana hasła</button>
         <div className="sp" />
-        <Link href="/sklep">Sklep</Link>
-        <button className="sl" onClick={logout}>Wyloguj</button>
+        <Link href="/sklep"><NavIcon k="shop" /><span>Sklep</span></Link>
+        <button className="sl" onClick={logout}><NavIcon k="out" /><span>Wyloguj</span></button>
       </aside>
       <div className="dash-main">
         <div className="dash-top"><div><div className="eyebrow" style={{ marginBottom: 8 }}>Strefa klienta · #TEAMMATRIX</div><h1>Cześć, {user.name.split(' ')[0]}!</h1><p className="muted" style={{ margin: 0 }}>{user.email}</p></div></div>
+        <div key={tab} className="tabin">
         {tab === 'orders' && (orders.length === 0 ? (
           <div className="notice">Nie masz jeszcze zamówień. <Link href="/sklep" className="link-arrow" style={{ marginLeft: 8 }}>Przejdź do sklepu →</Link></div>
         ) : (
@@ -95,7 +97,8 @@ export function AccountDashboard({ user, orders, msgs = [] }: { user: { name: st
             <button className="btn btn-primary" disabled={busy}>Zmień hasło</button><div className={'msg ' + (msg?.kind ?? '')}>{msg?.text}</div>
           </form>
         )}
+        </div>
       </div>
-    </div>
+    </PanelShell>
   );
 }
