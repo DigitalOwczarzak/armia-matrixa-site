@@ -47,6 +47,7 @@ export function Footer() {
           <span>Strona i sklep: <a href="https://digitalowczarzak.pl" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--blue-2)', fontWeight: 700 }}>Digital Owczarzak</a></span>
         </div>
       </div>
+      <div className="ftr-ghost" aria-hidden="true">ARMIA MATRIXA</div>
     </footer>
   );
 }

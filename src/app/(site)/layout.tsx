@@ -9,6 +9,7 @@ import { Assistant } from '@/components/Assistant';
 import { TOPBAR } from '@/content/site';
 import { Intro } from '@/components/Intro';
 import { Snow } from '@/components/Snow';
+import { ScrollProgress } from '@/components/ScrollProgress';
 import { PwaInit } from '@/components/PwaInit';
 import { RefreshAt } from '@/components/RefreshAt';
 import { getPartners, getProducts, getSettings, shopState } from '@/lib/content';
@@ -35,6 +36,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Footer />
       <RefreshAt at={nextEdge} />
       <Cookies />
+      <ScrollProgress />
       <Snow />
       <Assistant />
     </CartProvider>

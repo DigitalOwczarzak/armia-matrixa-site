@@ -977,3 +977,41 @@ html { scroll-padding-top: 120px; overscroll-behavior-y: none; }
   -webkit-mask-composite: xor; mask-composite: exclude;
   animation: introRing 1.85s cubic-bezier(.62, 0, .18, 1) 0s forwards; }
 @keyframes introRing { 0% { opacity: .95; } 40% { opacity: .35; } 100% { opacity: 0; -webkit-mask-size: 576vmax auto, 560vmax auto; mask-size: 576vmax auto, 560vmax auto; } }
+
+/* ═════════ Etap 2 „PFT”: przejście stron, pasek postępu, duch w stopce, hovery, lewitacja ═════════ */
+.page-in { animation: pagein .55s cubic-bezier(.2, .7, .2, 1) backwards; }
+@keyframes pagein { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.sp { position: fixed; bottom: 0; left: 0; right: 0; height: 3px; z-index: 140; pointer-events: none; background: rgba(255, 255, 255, .05); }
+.sp-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #0b3fd6, #1668ff, #4a9dff); transform-origin: 0; transform: scaleX(0); opacity: 0; transition: opacity .25s; box-shadow: 0 0 12px var(--blue); }
+
+.ftr { position: relative; overflow: clip; isolation: isolate; }
+.ftr-ghost { text-align: center; font-weight: 900; font-size: 8.2vw; line-height: .8; white-space: nowrap; letter-spacing: .02em; margin: 26px 0 -1.6vw; user-select: none; pointer-events: none;
+  background: linear-gradient(180deg, rgba(74, 157, 255, .22), rgba(74, 157, 255, 0) 85%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; transform: scaleY(1.45); transform-origin: 50% 100%; }
+
+/* karty, zdjęcia, linki */
+.card-hover, .pcard, .plogo, .sf-tile { will-change: transform; }
+.card-hover:hover, .pcard:hover { border-color: var(--blue-2); box-shadow: 0 0 36px -8px var(--glow); }
+.nav-a { transition: color .25s, transform .25s var(--ease), text-shadow .25s; }
+.nav-a:hover { transform: translateY(-3px); text-shadow: 0 0 16px var(--glow); }
+.fl, .ftr a { transition: color .25s, transform .25s var(--ease); }
+.ftr li a:hover { transform: translateX(6px); }
+.ibtn:hover { filter: drop-shadow(0 0 10px var(--glow)); }
+.gala-img img, .pdp-main img { transition: transform .8s var(--ease); }
+.gala-img:hover img, .pdp-main:hover img { transform: scale(1.05); }
+
+/* przeciągany przelysk na dużych nagłówkach */
+.h1 .glowtext, .page-hero .glowtext { background-image: linear-gradient(104deg, transparent 42%, rgba(255, 255, 255, .55) 47%, #fff 50%, rgba(255, 255, 255, .55) 53%, transparent 58%), linear-gradient(100deg, #3b8cff 0%, #1668ff 42%, #0b3fd6 78%, #1a2fa0 100%); background-size: 320% 100%, 100% 100%; background-repeat: no-repeat; background-position: 88% 0, 0 0; animation: lsw 5s cubic-bezier(.5, 0, .25, 1) 1.8s infinite; }
+:root[data-theme='light'] .h1 .glowtext, :root[data-theme='light'] .page-hero .glowtext { animation: none; background-image: linear-gradient(100deg, #1668ff 0%, #0a3fd6 55%, #0a1f6e 100%); background-size: 100% 100%; }
+@keyframes lsw { 0%, 18% { background-position: 88% 0, 0 0; } 68%, 100% { background-position: 12% 0, 0 0; } }
+
+/* FAQ: pionowy pasek akcentu */
+.acc { position: relative; transition: background .3s; }
+.acc::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, var(--blue-2), var(--blue)); transform: scaleY(.2); opacity: 0; transform-origin: 50% 0; transition: transform .45s var(--ease), opacity .3s; }
+.acc:hover::before, .acc.on::before, .acc:has(button[aria-expanded='true'])::before { transform: scaleY(1); opacity: 1; }
+
+/* orbitująca ramka na wyróżnionych kartach */
+.orbit2 { position: relative; }
+.orbit2::before { content: ''; position: absolute; inset: 0; padding: 2px; pointer-events: none; border-radius: inherit; background: conic-gradient(from var(--ga), transparent 0 52%, #0b3fd6 68%, #1668ff 80%, #4a9dff 92%, transparent); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: gba 4.8s linear infinite; z-index: 3; }
+@media (prefers-reduced-motion: reduce) { .page-in { animation: none; } .ftr-ghost { transform: none; } }
+.hdr { background: rgba(2, 5, 12, .9); }
+:root[data-theme='light'] .hdr { background: rgba(255, 255, 255, .92); }
