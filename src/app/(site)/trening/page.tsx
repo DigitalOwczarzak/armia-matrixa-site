@@ -16,7 +16,7 @@ const NEXT = [['Wysyłasz zgłoszenie', 'Trzy krótkie kroki. Zajmie Ci to okoł
 export default function Trening() {
   return (
     <>
-      <PageHero img="/img/hero/trening.webp" pos="60% 40%" eyebrow="Treningi personalne" title={<>Trenuj <span className="glowtext">ze mną</span></>} text="Nie musisz być zawodnikiem ani mieć doświadczenia. Dopasujemy trening do Twojego poziomu, celu i grafiku.">
+      <PageHero cut="/img/matrix-gard.webp" img="/img/hero/trening.webp" pos="60% 40%" eyebrow="Treningi personalne" title={<>Trenuj <span className="glowtext">ze mną</span></>} text="Nie musisz być zawodnikiem ani mieć doświadczenia. Dopasujemy trening do Twojego poziomu, celu i grafiku.">
         <div className="btn-row"><a href="#zapisy" className="btn btn-primary">Zapisz się na trening</a></div>
       </PageHero>
 

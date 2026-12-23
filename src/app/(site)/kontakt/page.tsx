@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Skontaktuj się z nami', description
 export default function Kontakt() {
   return (
     <>
-      <PageHero center eyebrow="Kontakt" title={<>Skontaktuj się <span className="glowtext">z nami</span></>} text="Zamówienie, współpraca, media albo zwykłe pytanie. Wybierz temat i napisz, wrócimy z odpowiedzią." />
+      <PageHero cut="/img/matrix-gard.webp" eyebrow="Kontakt" title={<>Skontaktuj się <span className="glowtext">z nami</span></>} text="Zamówienie, współpraca, media albo zwykłe pytanie. Wybierz temat i napisz, wrócimy z odpowiedzią." />
       <section className="sec-tight" style={{ paddingTop: 0 }}><div className="wrap form-split">
         <div className="form-side">
           <Rv from="l"><div className="glass cinfo">

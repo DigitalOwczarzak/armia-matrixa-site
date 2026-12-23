@@ -38,7 +38,7 @@ export function PanelFrame({ title, name, sub, nav, tab, onTab, onLogout, find, 
   return (
     <div className={'pn' + (slim ? ' is-slim' : '') + (menu ? ' is-menu' : '')}>
       <aside className="pn-side" aria-label={title}>
-        <Link href="/" className="pn-logo" aria-label="Strona główna"><img src="/logos/am-color.png" alt="ARMIA MATRIXA™" width={705} height={454} /></Link>
+        <Link href="/" className="pn-logo" aria-label="Strona główna"><img src="/logos/am-full.webp" alt="ARMIA MATRIXA™" width={705} height={499} /></Link>
         <div className="pn-role">{title}</div>
         <nav className="pn-nav">
           {nav.map((i) => <button key={i.k} type="button" className={'pn-a' + (tab === i.k ? ' is-on' : '')} aria-current={tab === i.k ? 'page' : undefined} title={i.l} onClick={() => go(i.k)}><NavIcon k={i.k} /><span>{i.l}</span>{Boolean(i.n) && <em>{i.n}</em>}</button>)}

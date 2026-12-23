@@ -12,7 +12,7 @@ export default async function Partnerzy() {
   const partners = await getPartners();
   return (
     <>
-      <PageHero img="/img/hero/matrix.webp" pos="46% 30%" eyebrow="Wsparcie" title={<>Ludzie, którzy <span className="glowtext">tworzą tę drogę</span></>} text="Marki, kluby, sponsorzy i partnerzy. Każdy z nich dokłada swoją cegiełkę do sportowej drogi MATRIXA.">
+      <PageHero cut="/img/matrix-krzyk.webp" img="/img/hero/matrix.webp" pos="46% 30%" eyebrow="Wsparcie" title={<>Ludzie, którzy <span className="glowtext">tworzą tę drogę</span></>} text="Marki, kluby, sponsorzy i partnerzy. Każdy z nich dokłada swoją cegiełkę do sportowej drogi MATRIXA.">
         <div className="btn-row"><Link href="/wspolpraca" className="btn btn-primary">Zostań partnerem</Link></div>
       </PageHero>
       <section className="sec-tight"><div className="wrap"><Rv from="z"><PartnerSpotlight partners={partners} /></Rv></div></section>

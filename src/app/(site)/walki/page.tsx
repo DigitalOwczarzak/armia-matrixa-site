@@ -11,7 +11,7 @@ const TALE = [['Wzrost', '169 cm', '193 cm'], ['Waga', 'ok. 76 kg', 'ok. 123 kg'
 export default function Walki() {
   return (
     <>
-      <PageHero img="/img/hero/walki.webp" pos="60% 30%" eyebrow="FAME MMA" title={<>Każda walka <span className="glowtext">ma znaczenie</span></>} text="Bilans, rywale i historia kolejnych starć. Zwycięstwa dają doświadczenie, a porażki pokazują, nad czym trzeba dalej pracować." />
+      <PageHero cut="/img/matrix-gard.webp" img="/img/hero/walki.webp" pos="60% 30%" eyebrow="FAME MMA" title={<>Każda walka <span className="glowtext">ma znaczenie</span></>} text="Bilans, rywale i historia kolejnych starć. Zwycięstwa dają doświadczenie, a porażki pokazują, nad czym trzeba dalej pracować." />
       <FightsSection />
       <section className="sec"><div className="halo r" aria-hidden="true" /><div className="wrap split">
         <div>

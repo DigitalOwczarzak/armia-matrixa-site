@@ -38,7 +38,7 @@ export function Header({ nextDropAt, shopOpen, loggedIn }: { nextDropAt: number 
     <>
       <header className={'hdr' + (solid ? ' is-solid' : '')}>
         <div className="hdr-in">
-          <Link href="/" className="mlogo" aria-label="ARMIA MATRIXA™ – strona główna"><img className="mlogo-c" src="/logos/am-color.png" alt="" width="59" height="38" decoding="async" /></Link>
+          <Link href="/" className="mlogo" aria-label="ARMIA MATRIXA™ – strona główna"><img className="mlogo-c" src="/logos/am-full-sm.webp" alt="" width="170" height="120" decoding="async" /></Link>
           <nav className="hdr-nav" aria-label="Główne">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined} className={'nav-a' + (active(n.href) ? ' is-active' : '')}>
@@ -60,7 +60,7 @@ export function Header({ nextDropAt, shopOpen, loggedIn }: { nextDropAt: number 
 
       <div className={'drawer-veil' + (menu ? ' on' : '')} onClick={() => setMenu(false)} />
       <aside className={'drawer' + (menu ? ' on' : '')} aria-hidden={!menu} aria-label="Menu">
-        <div className="drawer-head"><img className="mlogo-c" src="/logos/am-color.png" alt="ARMIA MATRIXA™" width="59" height="38" /><button className="ibtn" onClick={() => setMenu(false)} aria-label="Zamknij menu"><Icon n="close" size={21} /></button></div>
+        <div className="drawer-head"><img className="mlogo-c" src="/logos/am-full-sm.webp" alt="ARMIA MATRIXA™" width="170" height="120" /><button className="ibtn" onClick={() => setMenu(false)} aria-label="Zamknij menu"><Icon n="close" size={21} /></button></div>
         <div className="drawer-body">
           <nav className="mnav">
             {NAV.map((n) => (

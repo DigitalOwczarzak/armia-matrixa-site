@@ -5,6 +5,7 @@
 // formularzem. Wokół ramki krąży niebieskie światło. Czysty CSS + React, bez bibliotek animacji.
 import React, { type ReactNode } from 'react';
 import Link from 'next/link';
+import { Icon } from '@/components/Icons';
 import { useRouter } from 'next/navigation';
 import './glass-portal.css';
 
@@ -288,8 +289,8 @@ export function GlassPortalLogin({ kind, gate, demo = false, google = false, sta
     const el = tilt.current; if (!el) { raf.current = 0; return; }
     const a = aim.current, c = pos.current;
     c.x += (a.x - c.x) * 0.16; c.y += (a.y - c.y) * 0.16;
-    const px = Math.round(c.x * 9), py = Math.round(c.y * 9);
-    el.style.transform = px || py ? `translate3d(${px}px, ${py}px, 0)` : '';
+    const moving = Math.abs(c.x) > 0.002 || Math.abs(c.y) > 0.002;
+    el.style.transform = moving ? `rotateX(${(-c.y * 14).toFixed(2)}deg) rotateY(${(c.x * 16).toFixed(2)}deg) translate3d(${(c.x * 10).toFixed(1)}px, ${(c.y * 10).toFixed(1)}px, 0)` : '';
     raf.current = Math.abs(a.x - c.x) > 0.004 || Math.abs(a.y - c.y) > 0.004 ? requestAnimationFrame(glide) : 0;
   }, []);
   React.useEffect(() => () => cancelAnimationFrame(raf.current), []);
@@ -297,7 +298,7 @@ export function GlassPortalLogin({ kind, gate, demo = false, google = false, sta
     const el = tilt.current;
     if (!el || e.pointerType === 'touch' || reduce.current) return;
     const r = el.getBoundingClientRect();
-    const x = Math.max(0, Math.min(1, (e.clientX - r.left + (pos.current.x * 9)) / r.width)), y = Math.max(0, Math.min(1, (e.clientY - r.top + (pos.current.y * 9)) / r.height));
+    const x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
     aim.current = { x: x - 0.5, y: y - 0.5 };
     if (spec.current) { spec.current.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); spec.current.style.setProperty('--my', (y * 100).toFixed(1) + '%'); }
     el.classList.add('hover');
@@ -312,12 +313,20 @@ export function GlassPortalLogin({ kind, gate, demo = false, google = false, sta
 
   return (
     <div className={'gp gp-' + kind} data-stage={stage}>
-      <div className="gp-bg" aria-hidden="true" />
+      <div className="gp-bg" aria-hidden="true"><video poster="/img/hero-poster.webp" autoPlay muted loop playsInline preload="metadata" disablePictureInPicture><source src="/video/hero.webm" type="video/webm" /><source src="/video/hero.mp4" type="video/mp4" /></video></div>
       <div className="gp-stage">
         <div className="gp-intro">
-          <Link href="/" aria-label="ARMIA MATRIXA™ – strona główna"><img className="gp-logo" src="/logos/am-color.png" alt="ARMIA MATRIXA™" width={705} height={454} /></Link>
+          <Link href="/" aria-label="ARMIA MATRIXA™ – strona główna"><img className="gp-logo" src="/logos/am-full.webp" alt="ARMIA MATRIXA™" width={705} height={499} /></Link>
           <h2>{admin ? <>Centrum <span>dowodzenia</span></> : <>Twoje miejsce <span>w Armii</span></>}</h2>
-          <p>{admin ? 'Sprzedaż, zamówienia, klienci i treści strony w jednym panelu.' : 'Zamówienia, wiadomości i pierwszeństwo przy każdym dropie.'}</p>
+          <p>{admin
+            ? 'Panel ekipy ARMII MATRIXA™: sprzedaż, zamówienia, klienci, wiadomości i wszystkie treści strony w jednym miejscu. Zmiany widać na stronie od razu.'
+            : 'Konto w ARMII MATRIXA™ to Twoje centrum dowodzenia: zamówienia i ich status, wiadomości od ekipy, zapisy na treningi i pierwszeństwo przy każdym dropie.'}</p>
+          <ul className="gp-list">
+            {(admin
+              ? [['chart', 'Statystyki sprzedaży i ruchu na żywo'], ['box', 'Zamówienia, wysyłki i przedsprzedaż'], ['chat', 'Wiadomości, zapisy i klienci'], ['gear', 'Produkty, walki i ustawienia strony']] as const
+              : [['box', 'Historia i status zamówień'], ['bolt', 'Pierwszeństwo przy dropach i przedsprzedaży'], ['chat', 'Wiadomości i odpowiedzi od ekipy'], ['glove', 'Zapisy na treningi i wydarzenia']] as const
+            ).map(([e, t2]) => <li key={t2}><i aria-hidden="true"><Icon n={e} size={16} /></i>{t2}</li>)}
+          </ul>
         </div>
         <div className="gp-tilt" ref={tilt} onPointerMove={tiltMove} onPointerLeave={tiltLeave}>
         <section className="gp-card" ref={card} aria-labelledby="gp-h" style={geo ? ({ '--gp-clip': `path('${geo.card}')` } as Vars) : undefined}>

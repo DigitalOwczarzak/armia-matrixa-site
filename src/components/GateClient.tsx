@@ -32,9 +32,9 @@ export function GateClient({ target }: { target: number }) {
     <main className="gate">
       <div className="hero-media" aria-hidden="true"><video poster="/img/hero-poster.webp" autoPlay muted loop playsInline preload="metadata" disablePictureInPicture><source src="/video/hero.webm" type="video/webm" /><source src="/video/hero.mp4" type="video/mp4" /></video></div>
       <div className="hero-ray" aria-hidden="true" />
-      <Snow />
+      <Snow heavy />
       <div className="gate-in">
-        <img className="gate-logo" src="/logos/am-color.png" alt="ARMIA MATRIXA™" width={705} height={454} />
+        <img className="gate-logo" src="/logos/am-full.webp" alt="ARMIA MATRIXA™" width={705} height={499} />
         <h1 className="display">Ruszamy <span className="glowtext">po Nowym Roku</span></h1>
         <p className="lead">Na stronie trwają modernizacje. Szykujemy nową odsłonę Armii Matrixa™: sklep, treningi i wszystko o walkach w jednym miejscu.</p>
         <Countdown target={target} big doneText="Startujemy!" />

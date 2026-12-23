@@ -12,7 +12,7 @@ const NEXT = [['Opisujesz pomysł', 'Zaznacz, co Cię interesuje, i dodaj kilka 
 export default function Wspolpraca() {
   return (
     <>
-      <PageHero img="/img/hero/wspolpraca.webp" pos="50% 20%" eyebrow="Współpraca" title={<>Zbudujmy coś <span className="glowtext">dużego razem</span></>} text="Sport, społeczność i content w jednym projekcie, dopasowanym do Twojej marki.">
+      <PageHero cut="/img/matrix-krzyk.webp" img="/img/hero/wspolpraca.webp" pos="50% 20%" eyebrow="Współpraca" title={<>Zbudujmy coś <span className="glowtext">dużego razem</span></>} text="Sport, społeczność i content w jednym projekcie, dopasowanym do Twojej marki.">
         <div className="btn-row"><a href="#formularz" className="btn btn-primary">Porozmawiajmy</a></div>
       </PageHero>
       <section className="sec-tight"><div className="wrap">

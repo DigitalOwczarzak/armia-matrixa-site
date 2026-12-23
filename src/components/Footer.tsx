@@ -14,7 +14,7 @@ export function Footer() {
       <div className="wrap">
         <div className="ftr-grid">
           <div className="rv rv-l">
-            <Link href="/" className="ftr-logo" aria-label="ARMIA MATRIXA™ – strona główna"><img src="/logos/am-color.png" alt="ARMIA MATRIXA™" width={705} height={454} loading="lazy" /></Link>
+            <Link href="/" className="ftr-logo" aria-label="ARMIA MATRIXA™ – strona główna"><img src="/logos/am-full.webp" alt="ARMIA MATRIXA™" width={705} height={499} loading="lazy" /></Link>
             <p className="muted" style={{ marginTop: 16, maxWidth: 360, fontSize: 15 }}>Oficjalna strona i sklep Michała „MATRIX” Królika, 22-krotnego Mistrza Polski w kickboxingu i zawodnika FAME MMA.</p>
           </div>
           {COLS.map(([t, l]) => <div key={t}><h4>{t}</h4><ul>{l.map(([h, x]) => <li key={h}><Link href={h}>{x}</Link></li>)}</ul></div>)}

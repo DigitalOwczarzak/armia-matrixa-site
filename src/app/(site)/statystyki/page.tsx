@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Statystyki', description: 'Zasięgi 
 export default function Statystyki() {
   return (
     <>
-      <PageHero center eyebrow="Statystyki" title={<>Liczby, za którymi <span className="glowtext">stoją ludzie</span></>} text="Zasięgi, tytuły i bilans walk. Każda cyfra to ktoś, kto jest częścią #TEAMMATRIX." />
+      <PageHero cut="/img/matrix-krzyk.webp" eyebrow="Statystyki" title={<>Liczby, za którymi <span className="glowtext">stoją ludzie</span></>} text="Zasięgi, tytuły i bilans walk. Każda cyfra to ktoś, kto jest częścią #TEAMMATRIX." />
       <section className="sec-tight" style={{ paddingTop: 0 }}><div className="wrap"><ReachStats /></div></section>
       <section className="sec-tight"><div className="wrap">
         <Head center title={<>Kariera <span className="glowtext">w liczbach</span></>} />

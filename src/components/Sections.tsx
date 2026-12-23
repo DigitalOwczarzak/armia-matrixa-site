@@ -25,9 +25,10 @@ export function Head({ eyebrow, title, text, center = false }: { eyebrow?: strin
 }
 
 /** Nagłówek podstrony. Ze zdjęciem: tekst po lewej, kadr wtapia się w tło po prawej. */
-export function PageHero({ eyebrow, title, text, img, pos, center = false, children }: { eyebrow?: string; title: ReactNode; text?: ReactNode; img?: string; pos?: string; center?: boolean; children?: ReactNode }) {
+export function PageHero({ eyebrow, title, text, img, pos, cut, center = false, children }: { eyebrow?: string; title: ReactNode; text?: ReactNode; img?: string; pos?: string; cut?: string; center?: boolean; children?: ReactNode }) {
   return (
-    <section className={'ph' + (img ? ' has-img' : '') + (center ? ' center-h' : '')}>
+    <section className={'ph' + (img || cut ? ' has-img' : '') + (cut ? ' has-cut' : '') + (center ? ' center-h' : '')}>
+      {cut && <div className="ph-cut" aria-hidden="true"><img src={cut} alt="" fetchPriority="high" /></div>}
       {img && <div className="ph-img" aria-hidden="true" style={{ '--pos': pos } as CSSProperties}><img src={img} alt="" fetchPriority="high" /></div>}
       <div className="wrap">
         <Rv from={center ? 't' : 'l'}>

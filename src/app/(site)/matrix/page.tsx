@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'O nas', description: 'Michał „MAT
 export default function Matrix() {
   return (
     <>
-      <PageHero img="/img/hero/trening2.webp" pos="40% 40%" eyebrow="O nas" title={<>Nie jestem tylko <span className="glowtext">zawodnikiem</span></>} text="Sporty walki, 22 tytuły Mistrza Polski w kickboxingu, FAME MMA i społeczność #TEAMMATRIX, którą budujemy razem.">
+      <PageHero cut="/img/matrix-krzyk.webp" img="/img/hero/trening2.webp" pos="40% 40%" eyebrow="O nas" title={<>Nie jestem tylko <span className="glowtext">zawodnikiem</span></>} text="Sporty walki, 22 tytuły Mistrza Polski w kickboxingu, FAME MMA i społeczność #TEAMMATRIX, którą budujemy razem.">
         <div className="btn-row"><Link href="/walki" className="btn btn-primary">Zobacz walki</Link><Link href="/trening" className="btn">Trenuj ze mną</Link></div>
       </PageHero>
       <StorySection full />

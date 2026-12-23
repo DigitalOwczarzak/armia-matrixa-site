@@ -30,14 +30,14 @@ function drawFlake(size: number, kind: number, color: string): Sprite {
   return c;
 }
 
-export function Snow() {
+export function Snow({ heavy = false }: { heavy?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [on, setOn] = useState<boolean | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem('am-snow');
-    setOn(saved ? saved === '1' : !matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }, []);
+    setOn(saved && !heavy ? saved === '1' : !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }, [heavy]);
 
   useEffect(() => {
     if (!on) return;
@@ -45,7 +45,7 @@ export function Snow() {
     const ctx = cv.getContext('2d')!;
     let w = 0, h = 0, raf = 0, last = 0, sprites: Sprite[][] = [], theme = '';
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const SIZES = [9, 13, 18, 26, 36];
+    const SIZES = heavy ? [8, 12, 18, 28, 44] : [9, 13, 18, 26, 36];
     const build = () => {
       const lt = document.documentElement.dataset.theme === 'light'; theme = lt ? 'l' : 'd';
       const col = lt ? 'rgba(40,110,240,.92)' : 'rgba(240,247,255,.96)';
@@ -55,11 +55,11 @@ export function Snow() {
     let flakes: Flake[] = [];
     const make = (top = false): Flake => {
       const z = Math.min(4, Math.floor(Math.pow(Math.random(), 1.5) * 5));
-      return { x: Math.random() * w, y: top ? -40 : Math.random() * h, z, k: Math.floor(Math.random() * 4), v: 20 + z * 9 + Math.random() * 22, s: 0.4 + Math.random() * 0.9, p: Math.random() * 6.28, a: 10 + z * 6, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 1.1, o: 0.45 + z * 0.12 };
+      return { x: Math.random() * w, y: top ? -40 : Math.random() * h, z, k: Math.floor(Math.random() * 4), v: (heavy ? 34 + z * 16 : 20 + z * 9) + Math.random() * 22, s: 0.4 + Math.random() * 0.9, p: Math.random() * 6.28, a: 10 + z * 6, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 1.1, o: 0.45 + z * 0.12 };
     };
     const resize = () => {
       w = innerWidth; h = innerHeight; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.round(Math.min(90, Math.max(28, (w * h) / 22000)));
+      const n = heavy ? Math.round(Math.min(260, Math.max(90, (w * h) / 7000))) : Math.round(Math.min(90, Math.max(28, (w * h) / 22000)));
       flakes = Array.from({ length: n }, () => make());
     };
     build(); resize();
@@ -70,6 +70,8 @@ export function Snow() {
       ctx.clearRect(0, 0, w, h);
       for (const f of flakes) {
         f.y += f.v * dt; f.p += f.s * dt; f.rot += f.vr * dt;
+        if (heavy) f.x += (Math.sin(t / 2600) * 26 + 14) * dt * (0.4 + f.z * 0.25);
+        if (f.x > w + 40) f.x = -40; else if (f.x < -40) f.x = w + 40;
         const x = f.x + Math.sin(f.p) * f.a;
         if (f.y > h + 40) Object.assign(f, make(true));
         const sp = sprites[f.z][f.k], sz = SIZES[f.z];
@@ -82,13 +84,13 @@ export function Snow() {
     raf = requestAnimationFrame(frame);
     addEventListener('resize', resize); document.addEventListener('visibilitychange', vis);
     return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); document.removeEventListener('visibilitychange', vis); };
-  }, [on]);
+  }, [on, heavy]);
 
   const toggle = () => { const n = !on; setOn(n); localStorage.setItem('am-snow', n ? '1' : '0'); };
   if (on === null) return null;
   return (
     <>
-      {on && <canvas ref={ref} className="snow" aria-hidden="true" />}
+      {on && <canvas ref={ref} className={heavy ? 'snow is-heavy' : 'snow'} aria-hidden="true" />}
       <button type="button" className={'snow-btn' + (on ? ' is-on' : '')} onClick={toggle} aria-pressed={on} aria-label={on ? 'Wyłącz śnieg' : 'Włącz śnieg'} title={on ? 'Wyłącz śnieg' : 'Włącz śnieg'}>
         <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           {[0, 60, 120, 180, 240, 300].map((r) => <path key={r} transform={`rotate(${r} 16 16)`} d="M16 16V2.5M16 6.5l-2.8-2.4M16 6.5l2.8-2.4M16 10.8l-3.6-2.9M16 10.8l3.6-2.9" />)}
