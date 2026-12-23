@@ -1,4 +1,4 @@
-import { COLLAB_TYPES, FIGHTS, GALA, LAST_FIGHT, PARTNERS, SITE, SOCIALS, TRAINING_FORMS, TRAINING_LEVELS } from '@/content/site';
+import { COLLAB_TYPES, FIGHTS, LAST_FIGHT, PARTNERS, SITE, SOCIALS, TRAINING_FORMS, TRAINING_LEVELS } from '@/content/site';
 import { SHIPPING, effectiveStatus, money, type Product, type SiteSettings } from '@/content/shop';
 import { ABOUT_FAQ_FULL, SHOP_FAQ_FULL } from '@/content/faq';
 
@@ -32,12 +32,12 @@ function build(products: Product[], s: SiteSettings): Entry[] {
     { k: 'platnosc zaplacic karta blik stripe przelew', a: 'Płatności obsługuje Stripe (karta, BLIK i inne metody dostępne w kasie). Dane karty trafiają bezpośrednio do operatora płatności.', links: [L.cart] },
     { k: 'zwrot odstapienie reklamacja wymiana', a: 'Konsument ma ustawowe prawo odstąpienia od umowy na odległość w ciągu 14 dni (z wyjątkami, np. produkty personalizowane). W sprawie reklamacji napisz z numerem zamówienia i zdjęciem. Szczegóły w regulaminie.', links: [L.regs, L.contact] },
     { k: 'status zamowienia sledzenie gdzie paczka numer', a: 'Status zamówienia sprawdzisz po zalogowaniu w zakładce Moje konto, dostajesz też wiadomości e-mail. W razie pytań napisz do nas z numerem zamówienia.', links: [L.account, L.contact] },
-    { k: 'konto logowanie rejestracja haslo zalozyc reset', a: 'Konto zakładasz w zakładce Moje konto (e-mail i hasło, potem potwierdzenie e-mailem). Hasło możesz zresetować przez link „Nie pamiętam hasła”.', links: [L.account] },
+    { k: 'konto logowanie rejestracja haslo zalozyc reset', a: 'Konto zakładasz w zakładce Moje konto (e-mail i hasło, potem potwierdzenie e-mailem) albo logujesz się przez Google. Hasło możesz zresetować przez link „Nie pamiętasz hasła?”.', links: [L.account] },
     { k: 'powiadomienia push aplikacja pwa zainstalowac telefon', a: 'Stronę możesz zainstalować jako aplikację (menu przeglądarki → „Dodaj do ekranu głównego”) i włączyć powiadomienia, żeby dostać alert w chwili startu sprzedaży.', links: [{ href: '/sklep#powiadom', label: 'Włącz powiadomienia' }] },
     { k: 'rozmiar tabela wymiary', a: 'Wymiary produktów podajemy na stronie każdego z nich. Jeśli masz wątpliwości, napisz do nas, a podpowiemy rozmiar.', links: [L.contact] },
-    { k: 'box limitowany zestaw pre order produkcja', a: 'Limitowany BOX ARMIA MATRIXA™ to T-shirt, czapka zimowa, smyczka z karabińczykiem, 2 plakaty A3 z autografem i 5 naklejek 10×10 cm. Sprzedaż jest zamknięta, a BOXy są w produkcji.', links: [{ href: '/sklep/limitowany-box', label: 'Szczegóły BOXa' }] },
+    { k: 'box limitowany zestaw pre order produkcja', a: 'Limitowany BOX ARMIA MATRIXA™ to T-shirt, czapka zimowa, smyczka z karabińczykiem, 2 plakaty A3 z autografem i 5 naklejek 10×10 cm. Sprzedaż tej edycji jest zakończona. Zapisz się, a damy znać o kolejnej.', links: [{ href: '/sklep/limitowany-box', label: 'Szczegóły BOXa' }] },
     { k: 'smycz smyczka lanyard cena koszt kosztuje', a: 'Smycz TEAM MATRIX™ to niebieska smycz z karabińczykiem w cenie 14,99 zł. Znajdziesz ją w sklepie.', links: [{ href: '/sklep/smycz-team-matrix', label: 'Smycz TEAM MATRIX™' }] },
-    { k: 'walka gala najblizsza kiedy bilety', a: `Najbliższe wydarzenie: ${GALA.date}, ${GALA.place}. „${GALA.motto}” Bilety sprzedaje organizator, a aktualności publikujemy w social mediach.`, links: [L.fights] },
+    { k: 'walka gala najblizsza kiedy bilety', a: 'Termin kolejnej walki ogłosimy na stronie i w social mediach, gdy tylko będzie potwierdzony. Bilety sprzedaje organizator gali.', links: [L.fights] },
     { k: 'bilans walk fame mma wyniki rekord', a: `W FAME MMA bilans to 3–1. ${FIGHTS.map((f) => `${f.event} (${f.date}): ${f.result.toLowerCase()} z rywalem ${f.opponent}`).join('; ')}.`, links: [L.fights] },
     { k: 'ostatnia walka thanos sianos fame 32', a: `${LAST_FIGHT.title}, ${LAST_FIGHT.date}: ${LAST_FIGHT.result.toLowerCase()} jednogłośną decyzją sędziów po pełnym dystansie trzech rund. Wygrał zawodnik o ogromnej przewadze warunków fizycznych.`, links: [L.fights] },
     { k: 'zasiegi obserwujacy followers tiktok instagram facebook youtube social media', a: `Zasięgi łącznie to ponad 110 tys. obserwujących (m.in. TikTok 46,2K, Facebook 35K, Instagram 29,5K). Profile: ${SOCIALS.map((x) => `${x.label} ${x.handle}`).join(', ')}.`, links: [L.stats] },
@@ -47,7 +47,7 @@ function build(products: Product[], s: SiteSettings): Entry[] {
     { k: 'kontakt mail telefon napisac email adres', a: `Najszybciej przez formularz kontaktowy. Możesz też napisać na ${SITE.email}. W sprawie zamówienia podaj jego numer.`, links: [L.contact] },
     { k: 'media dziennikarz wywiad prasa', a: 'Zapytania mediów prosimy kierować przez formularz kontaktowy (temat „Media”): podaj redakcję i termin.', links: [L.contact] },
     { k: 'regulamin polityka prywatnosci dane rodo cookies ciasteczka', a: 'Regulamin sklepu i politykę prywatności znajdziesz na stronie. Używamy tylko niezbędnych plików cookie (motyw, koszyk, logowanie), bez śledzenia reklamowego.', links: [L.regs, L.priv] },
-    { k: 'motyw ciemny jasny snieg wylaczyc', a: 'Motyw jasny/ciemny przełączysz przyciskiem w menu. Śnieg wyłączysz przyciskiem w prawym dolnym rogu.' },
+    { k: 'motyw ciemny jasny snieg wylaczyc', a: 'Motyw jasny/ciemny przełączysz przyciskiem w menu. Śnieg wyłączysz przyciskiem płatka w lewym dolnym rogu.' },
     { k: 'faktura vat dokument paragon', a: 'W sprawie faktury napisz do nas po złożeniu zamówienia, podając numer zamówienia i dane do faktury.', links: [L.contact] },
     { k: 'asystent ai bot kim jestes', a: 'Jestem Asystentem AI tej strony. Odpowiadam na pytania o sklep, zamówienia, walki, treningi, współpracę i sponsorów. Gdy nie znam odpowiedzi, wskażę, jak skontaktować się z zespołem.' },
   ];

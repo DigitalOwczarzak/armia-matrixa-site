@@ -178,3 +178,16 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS inpost_shipment_id text;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS inpost_status text;
 
 ALTER TABLE submissions ADD COLUMN IF NOT EXISTS replies jsonb NOT NULL DEFAULT '[]';
+
+-- Własny licznik odwiedzin: losowy numer wizyty (tylko w pamięci karty), podstrona i źródło. Bez adresów IP.
+CREATE TABLE IF NOT EXISTS visits (
+  id bigserial PRIMARY KEY,
+  sid text NOT NULL,
+  path text NOT NULL,
+  src text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  seen_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS visits_created ON visits (created_at);
+CREATE INDEX IF NOT EXISTS visits_seen ON visits (seen_at);
+CREATE INDEX IF NOT EXISTS visits_sid ON visits (sid);

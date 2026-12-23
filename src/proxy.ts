@@ -21,7 +21,7 @@ export default async function proxy(req: NextRequest) {
   }
 
   // Blokada przedpremierowa: wszystko poza panelem, webhookiem płatności i samą bramką wymaga hasła.
-  const open = path === '/przedpremiera' || path === '/api/gate' || path === '/api/stripe/webhook' || path === '/robots.txt' || path.startsWith('/api/admin/') || path.startsWith('/api/auth/');
+  const open = path === '/przedpremiera' || path === '/api/gate' || path === '/api/powiadom' || path === '/polityka-prywatnosci' || path === '/api/stripe/webhook' || path === '/robots.txt' || path.startsWith('/api/admin/') || path.startsWith('/api/auth/');
   if (gateActive() && !open) {
     const ok = safeEqual(req.cookies.get(GATE_COOKIE)?.value || '', await gateToken());
     if (!ok) {
@@ -34,4 +34,4 @@ export default async function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ['/((?!_next/static|sw.js|icons/|_next/image|favicon.ico|logos/|img/|products/|video/).*)'] };
+export const config = { matcher: ['/((?!_next/static|sw.js|icons/|icon.png|apple-icon.png|manifest.webmanifest|_next/image|favicon.ico|logos/|img/|products/|video/).*)'] };

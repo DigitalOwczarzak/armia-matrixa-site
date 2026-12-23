@@ -28,6 +28,7 @@ export const NAV = [
   { href: '/partnerzy', label: 'Wsparcie' },
   { href: '/wspolpraca', label: 'Współpraca' },
   { href: '/sklep', label: 'Sklep', shop: true },
+  { href: '/panel', label: 'Panel' },
   { href: '/kontakt', label: 'Skontaktuj się z nami' },
 ];
 export const NAV_EXTRA = [{ href: '/statystyki', label: 'Statystyki' }, { href: '/faq', label: 'FAQ' }];
@@ -35,10 +36,9 @@ export const NAV_EXTRA = [{ href: '/statystyki', label: 'Statystyki' }, { href: 
 export const TOPBAR = [
   { i: 'trophy', t: '22-krotny Mistrz Polski w kickboxingu' },
   { i: 'glove', t: 'FAME MMA: bilans 3–1' },
-  { i: 'flame', t: 'Najbliższa gala: 20.12.2026 · MOSIR Mysłowice' },
   { i: 'bolt', t: 'Styl walki: ciągła presja i wysokie tempo' },
   { i: 'box', t: 'Oficjalny sklep ARMIA MATRIXA™' },
-  { i: 'truck', t: 'InPost Paczkomaty · odbiór osobisty w klubie Spartan Chorzów' },
+  { i: 'truck', t: 'InPost Paczkomaty lub odbiór osobisty w klubie Spartan Chorzów' },
   { i: 'card', t: 'Bezpieczne płatności online' },
   { i: 'users', t: 'Dołącz do #TEAMMATRIX' },
   { i: 'star', t: 'Ponad 110 tys. obserwujących w social mediach' },
@@ -134,12 +134,6 @@ export const FAQ_SHOP = [
 
 export const CONTACT_TOPICS = ['Zamówienia', 'Współpraca', 'MATRIX™ / sport', 'Limitowane dropy', 'Media', 'Inne'];
 
-export const BOX_TIMELINE = [
-  { no: '01', when: '30.11 – 13.12', title: 'Produkcja i pakowanie', text: 'Produkujemy i kompletujemy wszystkie zamówione BOXy: koszulka, czapka, smyczka, 2 plakaty A3 z autografem i 5 naklejek.' },
-  { no: '02', when: '14.12 (poniedziałek)', title: 'Nadanie i wysyłka produktów', text: 'Paczki ruszają do Was przez InPost Paczkomaty.' },
-  { no: '03', when: '15–17.12', title: 'Produkty są u Was', text: 'BOXy docierają do paczkomatów. Odbiór osobisty w klubie Spartan Chorzów od 15.12.' },
-];
-
 export const BRAND_PILLARS = [
   { title: 'Limitowana kolekcja', text: 'Edycja dostępna w ramach określonego dropu i przedsprzedaży. Zamawiasz w wyznaczonym czasie.' },
   { title: 'Jakość i charakter', text: 'Każdy element kolekcji został przygotowany w spójnej identyfikacji ARMIA MATRIXA™ z dbałością o detale.' },
@@ -169,19 +163,10 @@ export const PARTNERS: Partner[] = [
   { slug: 'musclepump', name: 'MUSCLEPUMP', group: 'sponsor', logo: 'musclepump', url: 'https://musclepump.pl', cta: 'Odwiedź sklep', text: 'Sklep z suplementami diety, odżywkami oraz produktami wspierającymi aktywny tryb życia, trening, regenerację i codzienną kondycję.' },
   { slug: 'immortal', name: 'IMMORTAL NUTRITION', group: 'sponsor', logo: 'immortal', url: 'https://immortalnutrition.eu/', text: 'Marka oferująca suplementy i odżywki dla osób aktywnych, w tym produkty z kategorii białek, kreatyn, aminokwasów, witamin i wsparcia treningowego.' },
   { slug: 'sibiga', name: 'SIBIGA FIGHT GEAR', group: 'sponsor', logo: 'sibiga', url: 'https://www.sibiga.co.uk/', text: 'Marka specjalizująca się w sprzęcie i odzieży do sportów walki, oferująca m.in. rękawice, ochraniacze, sprzęt treningowy oraz fightwear.' },
+  { slug: 'matrix-team', name: 'MATRIX TEAM', group: 'klub', logo: 'matrix-team', url: '', text: 'Drużyna MATRIXA i serce społeczności #TEAMMATRIX.' },
   { slug: 'paco', name: 'PACO TEAM', group: 'klub', logo: 'paco-team', url: 'https://www.facebook.com/profile.php?id=100057197420750', cta: 'Odwiedź profil', text: 'Klub sportów walki z Mysłowic, związany z kickboxingiem i szkoleniem zawodników. To jedno z miejsc związanych ze sportową drogą MATRIXA.' },
   { slug: 'spartan', name: 'SPARTAN CHORZÓW', group: 'klub', logo: 'spartan-chorzow', url: 'https://www.facebook.com/GBSpartanChorzow/', cta: 'Odwiedź profil', text: 'Chorzowski klub sportów walki związany z przygotowaniem zawodników i szkoleniem w dyscyplinach sportów walki.' },
   { slug: 'forma', name: 'FORMA FITNESS & GYM', group: 'klub', logo: 'forma', url: 'https://www.formamikolow.pl/', text: 'Klub fitness i siłownia w Mikołowie oferująca strefy treningowe, zajęcia fitness, strefę cardio, wolne ciężary oraz profesjonalne wsparcie trenerów.' },
   { slug: 'artnox', name: 'ARTNOX FIGHT SPORT', group: 'inni', logo: 'artnox', role: 'Menadżer MATRIXA', url: 'https://artnoxfightsport.pl', text: 'Grupa menadżerska sportów walki odpowiedzialna za rozwój karier zawodników, negocjacje, współprace sponsorskie oraz strategiczne prowadzenie kariery sportowej. Artur Gwóźdź jest menadżerem MATRIXA od początku jego sportowej kariery.' },
   { slug: 'digital-owczarzak', name: 'DIGITAL OWCZARZAK', group: 'inni', logo: 'digital-owczarzak', role: 'Partner techniczny', url: 'https://digitalowczarzak.pl', text: 'Odpowiada za kompleksową realizację i rozwój ARMII MATRIXA™: stronę, sklep, branding, projekty graficzne, materiały wizualne oraz rozwój social mediów.' },
-];
-
-// Opisy zdjęć, których brakuje (używane na liście potrzebnych materiałów i jako alt).
-export const PHOTOS_NEEDED = [
-  'Zdjęcie hero (Michał, pionowe lub szerokie, wysoka rozdzielczość, najlepiej z niebieskim światłem jak na plakacie gali)',
-  'Wideo hero (krótka pętla 10–20 s, MP4)',
-  'Zdjęcia z walk FAME 27 / 30 / 31 / 32 (po jednym referencyjnym)',
-  'Zdjęcie do sekcji „Dołącz do Armii” (social media)',
-  'Zdjęcia produktów: koszulka, czapka, komin, smyczka, plakat A3, naklejki, BOX (1080×1350)',
-  'Zdjęcie do strony „Trening”',
 ];

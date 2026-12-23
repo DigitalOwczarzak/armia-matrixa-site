@@ -15,10 +15,6 @@ function rowToProduct(r: Row): Product {
   };
 }
 
-// Zdjęcia, których jeszcze nie wgrano, nie mogą wyświetlać się jako zepsute obrazki.
-const NOT_UPLOADED = new Set(['jesienny-zestaw', 'jesienna-koszulka', 'jesienna-czapka', 'jesienny-komin', 'jesienny-plakat', 'jesienne-naklejki'].map((n) => `/products/${n}.png`));
-const withImages = (p: Product): Product => ({ ...p, images: p.images.filter((i) => !NOT_UPLOADED.has(i)) });
-
 export async function getProducts(opts: { includeDraft?: boolean } = {}): Promise<Product[]> {
   let list = SEED_PRODUCTS;
   if (isDbConfigured()) {
@@ -27,7 +23,6 @@ export async function getProducts(opts: { includeDraft?: boolean } = {}): Promis
       if (rows.length) list = rows.map(rowToProduct);
     } catch { /* fallback na treści startowe */ }
   }
-  list = list.map(withImages);
   return opts.includeDraft ? list : list.filter((p) => p.status !== 'draft');
 }
 

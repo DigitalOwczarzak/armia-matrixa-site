@@ -6,11 +6,14 @@ import { usePathname } from 'next/navigation';
 export function RevealInit() {
   const path = usePathname();
   useEffect(() => {
-    // Siatki kart: dzieci poniżej pierwszego ekranu wchodzą jedno po drugim.
-    document.querySelectorAll<HTMLElement>('.pgrid > *, .pgrid-logos > *, .g2 > *, .g3 > *, .g4 > *, .kpis > *, .cd > *').forEach((el, i) => {
-      if (el.classList.contains('rv') || el.querySelector(':scope > .rv') || el.closest('.is-admin')) return;
+    // Siatki kart poniżej pierwszego ekranu: elementy wjeżdżają na zmianę z lewej i z prawej strony.
+    document.querySelectorAll<HTMLElement>('.pgrid > *, .g2 > *, .g3 > *, .g4 > *, .flist > *, .soc > *').forEach((el) => {
+      if (el.classList.contains('rv') || el.querySelector(':scope > .rv') || el.closest('.no-rv')) return;
       if (el.getBoundingClientRect().top < innerHeight * 0.9) return;
-      el.classList.add('rv'); el.style.setProperty('--d', `${(i % 6) * 0.08}s`);
+      const sib = Array.from(el.parentElement!.children), i = sib.indexOf(el);
+      const cols = getComputedStyle(el.parentElement!).gridTemplateColumns.split(' ').length;
+      const pos = cols > 1 ? (i % cols) / (cols - 1) : i % 2;
+      el.classList.add('rv', pos < 0.5 ? 'rv-l' : pos > 0.5 ? 'rv-r' : 'rv-t'); el.style.setProperty('--d', `${(i % 4) * 0.07}s`);
     });
     const els = Array.from(document.querySelectorAll<HTMLElement>('.rv:not(.in)'));
     if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('in')); return; }

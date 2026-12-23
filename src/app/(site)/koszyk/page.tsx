@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Koszyk' };
 export default function Koszyk() {
   return (
     <>
-      <PageHero eyebrow="ARMIA MATRIXA™ · Sklep" title={<>Twój <span className="glowtext">koszyk</span></>} />
+      <PageHero center title={<>Twój <span className="glowtext">koszyk</span></>} />
       <section className="sec-tight"><div className="wrap"><CartPage /></div></section>
     </>
   );

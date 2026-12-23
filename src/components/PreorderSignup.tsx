@@ -1,12 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { Icon } from '@/components/Icons';
 import { enablePush, hasSubscription, pushSupport } from '@/lib/push-client';
 
 type St = { signedUp: boolean; position: number | null; devices: number; total: number };
 
 // Zapis na pre-order: wymaga konta i włączonych powiadomień. Kolejność zapisu = kolejność powiadomienia.
-export function PreorderSignup({ dropLabel }: { dropLabel: string }) {
+export function PreorderSignup() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [st, setSt] = useState<St | null>(null);
   const [perm, setPerm] = useState(false);
@@ -44,21 +45,18 @@ export function PreorderSignup({ dropLabel }: { dropLabel: string }) {
   const sup = typeof window === 'undefined' ? 'ok' : pushSupport();
 
   return (
-    <div className="orbit">
-      <div className="orbit-in">
-        <div className="eyebrow">Zapis na pre-order</div>
-        <h2 className="h2" style={{ marginBottom: 10 }}>Bądź pierwszy w kolejce</h2>
-        <p className="lead" style={{ marginBottom: 22 }}>{dropLabel} Zapisani dostają powiadomienie push <b>w kolejności zapisu</b>, zanim ruszy sprzedaż dla wszystkich.</p>
-
-        <ol className="steps3">
-          <li className={step > 1 ? 'done' : 'cur'}><i>1</i><span>Załóż konto</span></li>
-          <li className={step > 2 ? 'done' : step === 2 ? 'cur' : ''}><i>2</i><span>Włącz powiadomienia</span></li>
-          <li className={st?.signedUp ? 'done' : step === 3 ? 'cur' : ''}><i>3</i><span>Zapisz się</span></li>
+    <div className="glass po">
+      <div className="po-l">
+        <h3 className="h3">Zapisz się na start</h3>
+        <p className="muted">Powiadomienie push przyjdzie <b>w kolejności zapisu</b>, zanim sprzedaż ruszy dla wszystkich.</p>
+        <ol className="po-steps">
+          {['Załóż konto', 'Włącz powiadomienia', 'Zapisz się'].map((x, i) => { const done = i === 2 ? Boolean(st?.signedUp) : step > i + 1; return <li key={x} className={done ? 'done' : step === i + 1 ? 'cur' : ''}><i>{done ? <Icon n="check" size={15} /> : i + 1}</i>{x}</li>; })}
         </ol>
-
+      </div>
+      <div className="po-r">
         {st?.signedUp ? (
           <div className="notice ok-note">
-            <b>Jesteś zapisany/a. Twoje miejsce w kolejce: #{st.position}</b>
+            <b>Jesteś na liście. Twoje miejsce w kolejce: {st.position}</b>
             <p className="muted" style={{ marginTop: 6 }}>Dostaniesz powiadomienie push na telefon lub komputer w chwili startu. Nie wyłączaj powiadomień dla tej strony.</p>
             <button className="btn btn-sm" style={{ marginTop: 14 }} onClick={leave} disabled={busy}>Wypisz mnie</button>
           </div>

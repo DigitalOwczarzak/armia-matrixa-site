@@ -2,8 +2,8 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Logo } from '@/components/Logo';
-import { ThemeToggle } from '@/components/ThemeToggle';
-import { NavIcon, PanelShell, Roll, Skel } from '@/components/Panel';
+import { AdminDashboard, type Stats } from '@/components/AdminDashboard';
+import { PanelFrame, type Hit } from '@/components/Panel';
 import { DEFAULT_SETTINGS, money } from '@/content/shop';
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -16,46 +16,62 @@ async function api(resource: string, method = 'GET', body?: unknown, qs = '') {
   const j = await r.json().catch(() => ({ ok: false, message: 'Błąd odpowiedzi.' }));
   return { ok: r.ok && j.ok !== false, j };
 }
-const fmt = (d: string | null) => (d ? new Date(d).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw', dateStyle: 'short', timeStyle: 'short' }) : '—');
+const fmt = (d: string | null) => (d ? new Date(d).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw', dateStyle: 'short', timeStyle: 'short' }) : 'brak');
 const toLocalInput = (iso: string | null) => { if (!iso) return ''; const d = new Date(iso); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 
 export function AdminApp({ admin }: { admin: { email: string; name: string } }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('dash');
   const [toast, setToast] = useState('');
+  const [days, setDays] = useState(30);
+  const [s, setS] = useState<Stats | null>(null);
+  const [err, setErr] = useState('');
+  const [index, setIndex] = useState<Row[]>([]);
   const say = useCallback((t: string) => { setToast(t); setTimeout(() => setToast(''), 2400); }, []);
   const logout = async () => { await api('logout', 'POST', {}); router.refresh(); };
+  const go = (k: string) => setTab(k as Tab);
+
+  // Statystyki odświeżają się same co 30 sekund (tylko gdy karta jest widoczna).
+  useEffect(() => {
+    let live = true;
+    const load = () => { if (!document.hidden) api('stats', 'GET', undefined, `?dni=${days}`).then(({ ok, j }) => { if (!live) return; if (ok) { setS(j as Stats); setErr(''); } else setErr(j.message || 'Nie udało się pobrać statystyk.'); }); };
+    load();
+    const t = setInterval(load, 30_000);
+    return () => { live = false; clearInterval(t); };
+  }, [days]);
+  useEffect(() => {
+    Promise.all([api('orders'), api('customers'), api('products')]).then(([o, c, p]) => setIndex([
+      ...(o.j.rows ?? []).map((r: Row) => ({ k: 'o' + r.id, t: `${r.number}, ${r.name}`, s: 'Zamówienie', x: `${r.number} ${r.name} ${r.email}`, go: 'orders' })),
+      ...(c.j.rows ?? []).map((r: Row) => ({ k: 'c' + r.id, t: r.name, s: r.email, x: `${r.name} ${r.email}`, go: 'customers' })),
+      ...(p.j.rows ?? []).map((r: Row) => ({ k: 'p' + r.slug, t: r.name, s: 'Produkt', x: r.name, go: 'products' })),
+    ]));
+  }, []);
+  const find = (q: string): Hit[] => [
+    ...TABS.filter(([, l]) => l.toLowerCase().includes(q)).map(([k, l]) => ({ k, t: l, s: 'Zakładka', go: () => setTab(k) })),
+    ...index.filter((r) => r.x.toLowerCase().includes(q)).map((r) => ({ k: r.k, t: r.t, s: r.s, go: () => go(r.go) })),
+  ];
+  const todo = s?.todo;
+  const alerts = [
+    ...(todo?.to_pack ? [{ t: `Do spakowania: ${todo.to_pack}`, go: () => setTab('orders') }] : []),
+    ...(todo?.new_msgs ? [{ t: `Nowe zgłoszenia: ${todo.new_msgs}`, go: () => setTab('submissions') }] : []),
+    ...(todo?.pending ? [{ t: `Czekają na płatność: ${todo.pending}`, go: () => setTab('orders') }] : []),
+  ];
+  const nav = TABS.map(([k, l]) => ({ k, l, n: k === 'orders' ? todo?.to_pack : k === 'submissions' ? todo?.new_msgs : 0 }));
 
   return (
-    <PanelShell className="dash is-admin" title="Panel administratora">
-      <aside className="side">
-        <div className="mlogo"><img className="mlogo-c" src="/logos/am-color.webp" alt="ARMIA MATRIXA™" width="64" height="45" /></div>
-        {TABS.map(([k, l]) => <button key={k} className={'sl' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}><NavIcon k={k} /><span>{l}</span></button>)}
-        <div className="sp" />
-        <div style={{ padding: '4px 12px' }}><ThemeToggle /></div>
-        <button className="sl" onClick={logout}><NavIcon k="out" /><span>Wyloguj ({admin.email.split('@')[0]})</span></button>
-      </aside>
-      <div className="dash-main">
-        <div className="atop">
-          <div><small className="live"><i />Dane na żywo</small><div className="hello">Cześć, <b>{admin.name.split(' ')[0] || 'Admin'}</b></div></div>
-          <a className="btn btn-sm" href="/" target="_blank" rel="noreferrer">Podgląd strony ↗</a>
-        </div>
-        <div key={tab} className="tabin">
-        {tab === 'dash' && <Dashboard />}
-        {tab === 'orders' && <Orders say={say} />}
-        {tab === 'products' && <Products say={say} />}
-        {tab === 'settings' && <Settings say={say} />}
-        {tab === 'submissions' && <Submissions say={say} />}
-        {tab === 'partners' && <Partners say={say} />}
-        {tab === 'push' && <PushPanel say={say} />}
-        {tab === 'subscribers' && <Subscribers say={say} />}
-        {tab === 'mailing' && <Mailing say={say} />}
-        {tab === 'customers' && <Customers />}
-        {tab === 'security' && <Security say={say} />}
-        </div>
-      </div>
-      <div className={'toast' + (toast ? ' on' : '')} role="status">{toast}</div>
-    </PanelShell>
+    <PanelFrame title="Panel administratora" name={admin.name.split(' ')[0] || 'Admin'} sub={TABS.find(([k]) => k === tab)![1]} nav={nav} tab={tab} onTab={go} onLogout={logout} find={find} alerts={alerts} toast={toast}>
+      {tab === 'dash' && <AdminDashboard s={s} err={err} days={days} setDays={setDays} go={go} status={ORDER_STATUS} />}
+      {tab === 'orders' && <Orders say={say} />}
+      {tab === 'products' && <Products say={say} />}
+      {tab === 'settings' && <Settings say={say} />}
+      {tab === 'submissions' && <Submissions say={say} />}
+      {tab === 'partners' && <Partners say={say} />}
+      {tab === 'push' && <PushPanel say={say} />}
+      {tab === 'subscribers' && <Subscribers say={say} />}
+      {tab === 'mailing' && <Mailing say={say} />}
+      {tab === 'customers' && <Customers />}
+      {tab === 'security' && <Security say={say} />}
+    </PanelFrame>
   );
 }
 
@@ -66,70 +82,8 @@ function useRows(resource: string) {
   useEffect(() => { load(); }, [load]);
   return { rows, err, load };
 }
-const Title = ({ children, sub }: { children: ReactNode; sub?: string }) => <div className="dash-top"><div><h1>{children}</h1>{sub && <p className="muted" style={{ margin: 0 }}>{sub}</p>}</div></div>;
+const Title = ({ children, sub }: { children: ReactNode; sub?: string }) => <div className="pn-title"><div><h1>{children}</h1>{sub && <p className="muted" style={{ margin: 0 }}>{sub}</p>}</div></div>;
 const Err = ({ e }: { e: string }) => (e ? <div className="notice err">{e}</div> : null);
-
-function Dashboard() {
-  const [s, setS] = useState<Row | null>(null);
-  const [err, setErr] = useState('');
-  useEffect(() => { api('stats').then(({ ok, j }) => (ok ? setS(j) : setErr(j.message))); }, []);
-  return (
-    <>
-      <Title sub="Podsumowanie sklepu i strony">Przegląd</Title>
-      <Err e={err} />
-      {!s && !err && <><Skel /><div className="card skel" style={{ height: 220, marginBottom: 26 }} /></>}
-      {s && (<>
-        <div className="kpis">
-          <div className="card kpi"><small>Przychód (opłacone)</small><b><Roll to={Number(s.orders.revenue)} f={money} /></b></div>
-          <div className="card kpi"><small>Zamówienia opłacone</small><b><Roll to={Number(s.orders.paid)} /></b></div>
-          <div className="card kpi"><small>Do spakowania</small><b><Roll to={Number(s.orders.to_pack)} /></b></div>
-          <div className="card kpi"><small>Nowe zgłoszenia</small><b><Roll to={Number(s.submissions.new_msgs)} /></b></div>
-          <div className="card kpi"><small>Zapisani na start</small><b><Roll to={Number(s.subscribers)} /></b></div>
-          <div className="card kpi"><small>Klienci z kontem</small><b><Roll to={Number(s.customers)} /></b></div>
-        </div>
-        <div className="card" style={{ marginBottom: 26 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}><h2 className="h3">Przychód · 30 dni</h2><span className="muted">{money(s.daily.reduce((a: number, d: Row) => a + Number(d.cents), 0))}</span></div>
-          <Bars data={s.daily} />
-        </div>
-        <div className="kpis">
-          <div className="card kpi"><small>Średnia wartość zamówienia</small><b><Roll to={Number(s.growth?.aov ?? 0)} f={money} /></b></div>
-          <div className="card kpi"><small>Nowi klienci · 30 dni</small><b><Roll to={Number(s.growth?.customers30 ?? 0)} /></b></div>
-          <div className="card kpi"><small>Nowi zapisani · 30 dni</small><b><Roll to={Number(s.growth?.subs30 ?? 0)} /></b></div>
-          <div className="card kpi"><small>Oczekują na płatność</small><b><Roll to={Number(s.orders.pending)} /></b></div>
-        </div>
-        <div className="grid g3" style={{ marginBottom: 26 }}>
-          <div className="card"><h2 className="h3" style={{ marginBottom: 12 }}>Zamówienia wg statusu</h2><Hbars rows={(s.byStatus ?? []).map((r: Row) => [ORDER_STATUS[r.status]?.[0] ?? r.status, r.n])} /></div>
-          <div className="card"><h2 className="h3" style={{ marginBottom: 12 }}>Najlepsze produkty</h2><Hbars rows={(s.top ?? []).map((r: Row) => [r.name, Number(r.cents), money(Number(r.cents)) + ' · ' + r.qty + ' szt.'])} /></div>
-          <div className="card"><h2 className="h3" style={{ marginBottom: 12 }}>Zgłoszenia wg typu</h2><Hbars rows={(s.byKind ?? []).map((r: Row) => [({ kontakt: 'Kontakt', wspolpraca: 'Współpraca', trening: 'Treningi' } as Row)[r.kind] ?? r.kind, r.n, r.n + ' (nowe: ' + r.new_n + ')'])} /></div>
-        </div>
-        <h2 className="h3" style={{ margin: '10px 0 14px' }}>Ostatnie zamówienia</h2>
-        <div className="tbl-wrap"><table className="tbl"><thead><tr><th>Numer</th><th>Klient</th><th>Status</th><th>Kwota</th><th>Data</th></tr></thead><tbody>
-          {s.recent.length === 0 && <tr><td colSpan={5} className="muted">Brak zamówień.</td></tr>}
-          {s.recent.map((o: Row) => <tr key={o.number}><td><b>{o.number}</b></td><td>{o.name}</td><td><span className={'badge ' + ORDER_STATUS[o.status]?.[1]}>{ORDER_STATUS[o.status]?.[0]}</span></td><td>{money(o.total_cents)}</td><td>{fmt(o.created_at)}</td></tr>)}
-        </tbody></table></div>
-      </>)}
-    </>
-  );
-}
-
-function Hbars({ rows }: { rows: [string, number, string?][] }) {
-  const max = Math.max(1, ...rows.map((r) => r[1]));
-  if (!rows.length) return <p className="muted" style={{ margin: 0 }}>Brak danych.</p>;
-  return <div style={{ display: 'grid', gap: 10 }}>{rows.map(([l, v, t]) => <div key={l}><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, gap: 8 }}><span>{l}</span><b>{t ?? v}</b></div><div className="bar"><i className="bar-fill on" style={{ ['--w' as string]: `${Math.max(4, (v / max) * 100)}%` }} /></div></div>)}</div>;
-}
-
-function Bars({ data }: { data: Row[] }) {
-  const days = Array.from({ length: 30 }, (_, i) => { const d = new Date(Date.now() - (29 - i) * 864e5); return d.toISOString().slice(0, 10); });
-  const m = Object.fromEntries(data.map((d) => [String(d.d).slice(0, 10), Number(d.cents)]));
-  const vals = days.map((d) => m[d] ?? 0);
-  const max = Math.max(1, ...vals);
-  return (
-    <svg viewBox="0 0 300 90" preserveAspectRatio="none" style={{ width: '100%', height: 140, marginTop: 14 }} role="img" aria-label="Wykres przychodu z 30 dni">
-      {[0, 1, 2, 3].map((i) => <line key={i} x1="0" x2="300" y1={8 + i * 24} y2={8 + i * 24} stroke="var(--line)" strokeWidth=".5" vectorEffect="non-scaling-stroke" />)}
-      {vals.map((v, i) => { const h = (v / max) * 72; return <rect key={i} x={i * 10 + 1.5} y={80 - h} width="7" height={Math.max(h, v ? 1 : 0.6)} fill="var(--blue)" opacity={v ? 0.95 : 0.25}><title>{days[i]}: {money(v)}</title></rect>; })}
-    </svg>
-  );
-}
 
 function Orders({ say }: { say: (t: string) => void }) {
   const { rows, err, load } = useRows('orders');
@@ -274,7 +228,6 @@ function Settings({ say }: { say: (t: string) => void }) {
         <div className="field"><label>Start kolejnego pre-orderu</label><input name="next_drop_at" type="datetime-local" defaultValue={toLocalInput(v.next_drop_at ?? '2027-01-02T19:20:00+01:00')} required /></div>
         <div className="field"><label>Tytuł odliczania</label><input name="next_drop_title" defaultValue={v.next_drop_title ?? 'Kolejny pre-order'} maxLength={120} /></div>
         <div className="field"><label>Opis odliczania</label><textarea name="next_drop_text" defaultValue={v.next_drop_text ?? ''} style={{ minHeight: 90 }} maxLength={600} /></div>
-        <div className="field"><label>Postęp produkcji BOXa (0–100%, 0 = ukryj pasek)</label><input name="box_progress" defaultValue={v.box_progress ?? 0} inputMode="numeric" /></div>
         <div className="notice" style={{ margin: '4px 0 14px' }}>Statystyki zasięgów (animowane liczniki na stronie głównej i w zakładce Statystyki). Wpisz aktualną liczbę obserwujących, np. 46200.</div>
         {([['stat_instagram', 'Instagram: obserwujący'], ['stat_tiktok', 'TikTok: obserwujący'], ['stat_facebook', 'Facebook: obserwujący'], ['stat_youtube', 'YouTube: subskrybenci (0 = ukryj liczbę)'], ['stat_likes', 'Łączna liczba polubień']] as const).map(([k, l]) => (
           <div className="field" key={k}><label>{l}</label><input name={k} inputMode="numeric" defaultValue={v[k] ?? DEFAULT_SETTINGS[k]} /></div>
@@ -498,7 +451,7 @@ function Customers() {
     <>
       <Title sub="Konta założone w sklepie">Klienci</Title><Err e={err} />
       <div className="tbl-wrap"><table className="tbl"><thead><tr><th>Imię</th><th>E-mail</th><th>Telefon</th><th>Zamówienia</th><th>Marketing</th><th>Od</th></tr></thead><tbody>
-        {(rows ?? []).map((u) => <tr key={u.id}><td>{u.name}</td><td>{u.email}{!u.email_verified_at && <span className="badge warn" style={{ marginLeft: 8 }}>niepotwierdzony</span>}</td><td>{u.phone ?? '—'}</td><td>{u.orders}</td><td>{u.marketing ? 'tak' : 'nie'}</td><td>{fmt(u.created_at)}</td></tr>)}
+        {(rows ?? []).map((u) => <tr key={u.id}><td>{u.name}</td><td>{u.email}{!u.email_verified_at && <span className="badge warn" style={{ marginLeft: 8 }}>niepotwierdzony</span>}</td><td>{u.phone ?? 'brak'}</td><td>{u.orders}</td><td>{u.marketing ? 'tak' : 'nie'}</td><td>{fmt(u.created_at)}</td></tr>)}
       </tbody></table></div>
     </>
   );
@@ -524,7 +477,7 @@ function Security({ say }: { say: (t: string) => void }) {
       </form>
       <h2 className="h3" style={{ marginBottom: 14 }}>Dziennik zdarzeń</h2>
       <div className="tbl-wrap"><table className="tbl"><thead><tr><th>Czas</th><th>Konto</th><th>Zdarzenie</th><th>Szczegóły</th></tr></thead><tbody>
-        {(rows ?? []).map((a) => <tr key={a.id}><td>{fmt(a.at)}</td><td>{a.email ?? '—'}</td><td>{a.action}</td><td><small className="muted">{JSON.stringify(a.detail)}</small></td></tr>)}
+        {(rows ?? []).map((a) => <tr key={a.id}><td>{fmt(a.at)}</td><td>{a.email ?? 'brak'}</td><td>{a.action}</td><td><small className="muted">{JSON.stringify(a.detail)}</small></td></tr>)}
       </tbody></table></div>
     </>
   );

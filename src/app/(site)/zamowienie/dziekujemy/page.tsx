@@ -9,8 +9,8 @@ export default async function Thanks({ searchParams }: { searchParams: Promise<{
   const { o } = await searchParams;
   const num = /^AM-\d{3,8}$/.test(o || '') ? o : '';
   return (
-    <section className="page-hero" style={{ minHeight: '80svh', display: 'grid', alignItems: 'center' }}>
-      <div className="beam" aria-hidden="true" />
+    <section className="ph" style={{ minHeight: '80svh', display: 'grid', alignItems: 'center' }}>
+      
       <div className="wrap"><Rv>
         <ClearCart />
         <div className="eyebrow">#TEAMMATRIX · Zamówienie przyjęte</div>

@@ -1,58 +1,97 @@
 'use client';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Icon } from '@/components/Icons';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
-/* Wspólne elementy paneli (admin + klient): ekran startowy z odsłonięciem, liczniki, szkielety, ikony, panel marki przy logowaniu. */
-type Phase = 'boot' | 'go' | 'live';
-const PhaseCtx = createContext<Phase>('live');
-export const usePhase = () => useContext(PhaseCtx);
+/* Wspólna rama paneli (administrator i klient): szklany pasek boczny, górny pasek z wyszukiwarką i powiadomieniami. */
+export type NavItem = { k: string; l: string; n?: number };
+export type Hit = { k: string; t: string; s?: string; go: () => void };
+export type Alert = { t: string; go: () => void };
 
-export function PanelShell({ className, title, children }: { className: string; title: string; children: ReactNode }) {
-  const [phase, setPhase] = useState<Phase>('boot');
-  const [gone, setGone] = useState(false);
+export function PanelFrame({ title, name, sub, nav, tab, onTab, onLogout, find, alerts, toast = '', children }: {
+  title: string; name: string; sub: string; nav: NavItem[]; tab: string; onTab: (k: string) => void; onLogout: () => void;
+  find: (q: string) => Hit[]; alerts: Alert[]; toast?: string; children: ReactNode;
+}) {
+  const [slim, setSlim] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [q, setQ] = useState('');
+  const [focus, setFocus] = useState(false);
+  const [bell, setBell] = useState(false);
+  const [sel, setSel] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const main = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const root = document.documentElement;
-    const quick = matchMedia('(prefers-reduced-motion: reduce)').matches || Boolean(root.dataset.intro);
-    if (quick) { setPhase('live'); setGone(true); return; }
-    const a = setTimeout(() => setPhase('go'), 1250), b = setTimeout(() => setPhase('live'), 1250 + 1000), c = setTimeout(() => setGone(true), 1250 + 1100);
-    return () => { clearTimeout(a); clearTimeout(b); clearTimeout(c); };
+    try { setSlim(localStorage.getItem('am-side') === '1'); } catch { /* tryb prywatny */ }
+    const key = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); input.current?.focus(); }
+      if (e.key === 'Escape') { setBell(false); setMenu(false); input.current?.blur(); }
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
   }, []);
+  const fold = () => setSlim((v) => { try { localStorage.setItem('am-side', v ? '0' : '1'); } catch { /* tryb prywatny */ } return !v; });
+  const go = (k: string) => { onTab(k); setMenu(false); main.current?.scrollTo({ top: 0 }); };
+  const hits = q.trim() ? find(q.trim().toLowerCase()).slice(0, 8) : [];
+  const pick = (h?: Hit) => { if (!h) return; h.go(); setQ(''); input.current?.blur(); setMenu(false); };
+
   return (
-    <PhaseCtx.Provider value={phase}>
-      <div className={className + ' pshell'} data-boot={phase}>
-        {children}
-      </div>
-      {!gone && (
-        <div className={'pboot' + (phase !== 'boot' ? ' out' : '')} aria-hidden="true">
-          <div className="pboot-in">
-            <div className="pboot-ring"><img src="/logos/am-color.webp" alt="" width="132" height="93" /></div>
-            <div className="pboot-t">{title}</div>
-            <div className="pboot-bar"><i /></div>
-            <div className="pboot-s">Ładowanie panelu…</div>
-          </div>
+    <div className={'pn' + (slim ? ' is-slim' : '') + (menu ? ' is-menu' : '')}>
+      <aside className="pn-side" aria-label={title}>
+        <Link href="/" className="pn-logo" aria-label="Strona główna"><img src="/logos/am-color.png" alt="ARMIA MATRIXA™" width={705} height={454} /></Link>
+        <div className="pn-role">{title}</div>
+        <nav className="pn-nav">
+          {nav.map((i) => <button key={i.k} type="button" className={'pn-a' + (tab === i.k ? ' is-on' : '')} aria-current={tab === i.k ? 'page' : undefined} title={i.l} onClick={() => go(i.k)}><NavIcon k={i.k} /><span>{i.l}</span>{Boolean(i.n) && <em>{i.n}</em>}</button>)}
+        </nav>
+        <div className="pn-end">
+          <Link href="/" className="pn-a"><Icon n="home" size={18} /><span>Wróć na stronę</span></Link>
+          <button type="button" className="pn-a pn-out" onClick={onLogout}><Icon n="out" size={18} /><span>Wyloguj</span></button>
+          <button type="button" className="pn-fold" onClick={fold} aria-expanded={!slim}><Icon n="left" size={16} /><span>Zwiń panel</span></button>
         </div>
-      )}
-    </PhaseCtx.Provider>
+      </aside>
+      <button type="button" className="pn-veil" aria-label="Zamknij menu" tabIndex={menu ? 0 : -1} onClick={() => setMenu(false)} />
+      <div className="pn-main" ref={main}>
+        <header className="pn-top">
+          <button type="button" className="ibtn pn-burger" aria-label="Menu panelu" aria-expanded={menu} onClick={() => setMenu(true)}><Icon n="menu" size={20} /></button>
+          <div className="pn-hi"><b>Cześć, <span className="glowtext">{name}</span></b><small>{sub}</small></div>
+          <div className="pn-find">
+            <Icon n="search" size={17} />
+            <input ref={input} value={q} placeholder="Szukaj w panelu" aria-label="Szukaj w panelu" onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)}
+              onChange={(e) => { setQ(e.target.value); setSel(0); }} onKeyDown={(e) => { if (e.key === 'Enter') pick(hits[sel]); if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(hits.length - 1, s + 1)); } if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); } }} />
+            <kbd>Ctrl K</kbd>
+            {focus && q.trim() && <div className="pn-pop pn-hits">{hits.length ? hits.map((h, i) => <button key={h.k} type="button" className={i === sel ? 'is-on' : ''} onMouseDown={() => pick(h)}><b>{h.t}</b>{h.s && <small>{h.s}</small>}</button>) : <p>Brak wyników.</p>}</div>}
+          </div>
+          <div className="pn-bell">
+            <button type="button" className="ibtn" aria-label={`Powiadomienia: ${alerts.length}`} aria-expanded={bell} onClick={() => setBell(!bell)}><Icon n="bell" size={20} />{alerts.length > 0 && <i>{alerts.length}</i>}</button>
+            {bell && <div className="pn-pop">{alerts.length ? alerts.map((a) => <button key={a.t} type="button" onClick={() => { a.go(); setBell(false); }}><b>{a.t}</b></button>) : <p>Wszystko na bieżąco.</p>}</div>}
+          </div>
+          <ThemeToggle />
+        </header>
+        <div key={tab} className="pn-body">{children}</div>
+      </div>
+      <div className={'toast' + (toast ? ' on' : '')} role="status">{toast}</div>
+    </div>
   );
 }
 
-/** Liczba, która narasta od zera (ease-out) po zakończeniu ekranu startowego. */
-export function Roll({ to, f = (n: number) => new Intl.NumberFormat('pl-PL').format(Math.round(n)), ms = 1100 }: { to: number; f?: (n: number) => string; ms?: number }) {
-  const phase = usePhase();
+const fmtN = (n: number) => new Intl.NumberFormat('pl-PL').format(Math.round(n));
+/** Liczba, która płynnie przechodzi do nowej wartości. */
+export function Roll({ to, f = fmtN, ms = 800 }: { to: number; f?: (n: number) => string; ms?: number }) {
   const [v, setV] = useState(0);
-  const raf = useRef(0);
+  const cur = useRef(0);
   useEffect(() => {
-    if (phase === 'boot') return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(to); return; }
-    const t0 = performance.now();
-    const tick = (t: number) => { const p = Math.min(1, (t - t0) / ms); setV(to * (1 - Math.pow(1 - p, 4))); if (p < 1) raf.current = requestAnimationFrame(tick); };
-    raf.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf.current);
-  }, [to, phase, ms]);
+    const from = cur.current;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { cur.current = to; setV(to); return; }
+    const t0 = performance.now(); let raf = 0;
+    const tick = (t: number) => { const p = Math.min(1, (t - t0) / ms); cur.current = from + (to - from) * (1 - Math.pow(1 - p, 4)); setV(cur.current); if (p < 1) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to, ms]);
   return <span className="roll">{f(v)}</span>;
 }
 
-export function Skel({ n = 6, h = 96 }: { n?: number; h?: number }) {
-  return <div className="kpis">{Array.from({ length: n }, (_, i) => <div key={i} className="card skel" style={{ height: h, animationDelay: `${i * 0.08}s` }} />)}</div>;
+export function Skel({ n = 4, h = 130 }: { n?: number; h?: number }) {
+  return <div className="kpis">{Array.from({ length: n }, (_, i) => <div key={i} className="glass skel" style={{ height: h }} />)}</div>;
 }
 
 const P: Record<string, string> = {
@@ -67,32 +106,13 @@ const P: Record<string, string> = {
   mailing: 'm4 12 16-8-5 16-3-7-8-1Z',
   customers: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9c0-4.4 3.6-7 8-7s8 2.6 8 7',
   security: 'M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3Zm-3 9 2.2 2.2L15.5 10',
-  orders2: 'M5 8h14l-1.2 12H6.2L5 8Zm4 0V6a3 3 0 0 1 6 0v2',
   msgs: 'M4 5h16v11H9l-5 4V5Z',
   data: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9c0-4.4 3.6-7 8-7s8 2.6 8 7',
   pw: 'M6 11h12v9H6v-9Zm3 0V8a3 3 0 0 1 6 0v3',
-  shop: 'M3 9h18l-1.5 10h-15L3 9Zm3-5h12l3 5H3l3-5Z',
-  out: 'M10 5H5v14h5M15 8l4 4-4 4M9 12h10',
+  money: 'M3 7h18v11H3V7Zm9 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM6 4h12',
+  conv: 'M4 5h16l-6 8v6l-4-2v-4L4 5Z',
+  basket: 'M4 9h16l-2 11H6L4 9Zm4 0 3-6m5 6-3-6',
 };
-export function NavIcon({ k }: { k: string }) {
-  return <svg className="nico" viewBox="0 0 24 24" aria-hidden="true"><path d={P[k] ?? P.dash} /></svg>;
-}
-
-export function LoginBrand({ kind }: { kind: 'admin' | 'customer' }) {
-  const admin = kind === 'admin';
-  return (
-    <div className="lg2-brand">
-      <div className="lg2-orb a" /><div className="lg2-orb b" />
-      <div className="lg2-logo gb"><img src="/logos/am-color.webp" alt="ARMIA MATRIXA™" width="170" height="120" /></div>
-      <div className="eyebrow">{admin ? 'Centrum dowodzenia' : 'Strefa klienta'} · #TEAMMATRIX</div>
-      <h2 className="lg2-h">{admin ? <>Panel <span className="glowtext">administratora</span></> : <>Twoje konto <span className="glowtext">w Armii</span></>}</h2>
-      <ul className="lg2-list">
-        {(admin
-          ? ['Zamówienia, produkty i klienci w jednym miejscu', 'Statystyki sprzedaży i strony na żywo', 'Mailing, zgłoszenia i powiadomienia push']
-          : ['Status zamówień krok po kroku i dokument zamówienia', 'Wiadomości i odpowiedzi od zespołu MATRIXA', 'Szybsze zakupy i pierwszeństwo w dropach']
-        ).map((t, i) => <li key={i} style={{ animationDelay: `${0.5 + i * 0.14}s` }}><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>{t}</li>)}
-      </ul>
-      <div className="lg2-mini" aria-hidden="true">{[38, 62, 44, 78, 56, 92, 70].map((h, i) => <i key={i} style={{ height: `${h}%`, animationDelay: `${0.8 + i * 0.08}s` }} />)}</div>
-    </div>
-  );
+export function NavIcon({ k, size = 19 }: { k: string; size?: number }) {
+  return <svg className="nico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[k] ?? P.dash} /></svg>;
 }

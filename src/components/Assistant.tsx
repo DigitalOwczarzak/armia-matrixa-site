@@ -12,8 +12,8 @@ export function Assistant() {
   const [val, setVal] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs, open, busy]);
-  useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  useEffect(() => { const b = end.current?.parentElement; if (b) b.scrollTop = b.scrollHeight; }, [msgs, open, busy]);
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false); const o = () => setOpen(true); addEventListener('keydown', k); addEventListener('am-ai', o); return () => { removeEventListener('keydown', k); removeEventListener('am-ai', o); }; }, []);
 
   const ask = async (q: string) => {
     q = q.trim(); if (!q || busy) return;
@@ -33,7 +33,7 @@ export function Assistant() {
         <span className="ai-fab-ico"><Icon n={open ? 'close' : 'chat'} size={20} /></span><span className="ai-fab-t">Asystent AI</span>
       </button>
       <div id="ai-panel" className={'ai-panel' + (open ? ' on' : '')} role="dialog" aria-label="Asystent AI" aria-hidden={!open}>
-        <div className="ai-head"><div><b>ASYSTENT AI</b><small>ARMIA MATRIXA™ · odpowiada od ręki</small></div><button className="ibtn" onClick={() => setOpen(false)} aria-label="Zamknij"><Icon n="close" size={18} /></button></div>
+        <div className="ai-head"><div><b>Asystent AI</b><small>ARMIA MATRIXA™ · odpowiada od ręki</small></div><button className="ibtn" onClick={() => setOpen(false)} aria-label="Zamknij"><Icon n="close" size={18} /></button></div>
         <div className="ai-body">
           {msgs.map((m, i) => (
             <div key={i} className={'ai-m ' + m.from}>

@@ -1,33 +1,22 @@
 import type { Metadata } from 'next';
-import { PageHero } from '@/components/Sections';
+import { LegalPage, type LegalSec } from '@/components/LegalPage';
 
-export const metadata: Metadata = { title: 'Regulamin' };
+export const metadata: Metadata = { title: 'Regulamin', description: 'Regulamin sklepu ARMIA MATRIXA™: zamówienia, pre-ordery, płatności, zwroty i reklamacje.' };
+const Todo = ({ children }: { children: string }) => <mark>{children}</mark>;
 
-const TODO = '[DO UZUPEŁNIENIA]';
+const S: LegalSec[] = [
+  { id: 'sprzedawca', t: 'Kto prowadzi sklep', c: <><p>Sklep internetowy armiamatrixa.pl prowadzi <Todo>[nazwa firmy, adres, NIP, REGON – do uzupełnienia]</Todo>, dalej „Sprzedawca”.</p><p>Kontakt: <a href="mailto:kontakt@armiamatrixa.pl">kontakt@armiamatrixa.pl</a> lub <a href="/kontakt">formularz kontaktowy</a>.</p></> },
+  { id: 'zasady', t: 'Zasady ogólne', c: <ul><li>Do zakupów potrzebujesz urządzenia z internetem, aktualnej przeglądarki i adresu e-mail.</li><li>Zamówić może osoba pełnoletnia lub działająca za zgodą opiekuna.</li><li>Zakupy są możliwe bez konta. Konto jest bezpłatne i możesz je usunąć w dowolnym momencie.</li><li>Nie wolno dostarczać treści bezprawnych ani zakłócać działania sklepu.</li></ul> },
+  { id: 'zamowienie', t: 'Składanie zamówienia', c: <><ol><li>Dodajesz produkty do koszyka i wybierasz rozmiar.</li><li>Podajesz dane i sposób dostawy.</li><li>Sprawdzasz podsumowanie i klikasz przycisk zamówienia z obowiązkiem zapłaty.</li><li>Dostajesz e-mail z potwierdzeniem. Z tą chwilą zawieramy umowę sprzedaży.</li></ol><p>Jeśli nie możemy zrealizować zamówienia, informujemy o tym i zwracamy całą wpłatę.</p></> },
+  { id: 'preorder', t: 'Pre-order i limitowane dropy', c: <ul><li>Pre-order to sprzedaż przed produkcją. Trwa w podanym terminie albo do wyczerpania limitu.</li><li>Produkcja rusza po zakończeniu sprzedaży, a planowany termin wysyłki podajemy przy produkcie.</li><li>O opóźnieniu informujemy e-mailem. Możesz wtedy poczekać lub zrezygnować i odzyskać pieniądze.</li><li>Zapis na powiadomienie jest bezpłatny. Nie rezerwuje produktu i nie zobowiązuje do zakupu.</li></ul> },
+  { id: 'ceny', t: 'Ceny i płatności', c: <ul><li>Ceny są podane w złotych i zawierają należne podatki. Koszt dostawy widzisz przed zapłatą.</li><li>Przy obniżce pokazujemy najniższą cenę z 30 dni przed obniżką.</li><li>Płatności obsługuje Stripe: karta, BLIK i inne metody widoczne w kasie. Nie widzimy ani nie zapisujemy danych Twojej karty.</li></ul> },
+  { id: 'dostawa', t: 'Dostawa', c: <p>Wysyłamy przez InPost Paczkomaty, a w klubie Spartan Chorzów możliwy jest odbiór osobisty. Koszty, terminy i odpowiedzi na częste pytania są na stronie <a href="/wysylka">Wysyłka i zwroty</a>.</p> },
+  { id: 'odstapienie', t: 'Odstąpienie od umowy', c: <><p>Jako konsument (lub przedsiębiorca na prawach konsumenta) masz <b>14 dni od otrzymania produktu</b> na odstąpienie od umowy, bez podawania przyczyny.</p><ul><li>Wyślij oświadczenie na kontakt@armiamatrixa.pl. Wystarczy imię i nazwisko, numer zamówienia i informacja, z czego rezygnujesz.</li><li>Odeślij produkt w ciągu 14 dni od oświadczenia. Koszt odesłania ponosisz Ty.</li><li>Zwracamy cenę produktu i najtańszą oferowaną dostawę w ciągu 14 dni, tą samą metodą płatności. Możemy poczekać z wypłatą, aż dostaniemy produkt lub dowód nadania.</li><li>Prawo to nie dotyczy m.in. rzeczy wykonanych na indywidualne zamówienie, np. z Twoim imieniem.</li></ul><div className="tpl"><b>Wzór oświadczenia</b><p>„Odstępuję od umowy sprzedaży zamówienia nr … z dnia …, dotyczącej: … . Imię i nazwisko, adres e-mail, data.”</p></div></> },
+  { id: 'reklamacje', t: 'Reklamacje', c: <><p>Odpowiadamy za zgodność towaru z umową przez 2 lata od dostarczenia. Jeśli coś jest nie tak, napisz na kontakt@armiamatrixa.pl: numer zamówienia, opis problemu i najlepiej zdjęcie.</p><ul><li>Możesz żądać naprawy lub wymiany, a w przypadkach określonych w ustawie obniżenia ceny albo zwrotu pieniędzy.</li><li>Odpowiadamy w ciągu 14 dni.</li></ul></> },
+  { id: 'konto', t: 'Konto klienta', c: <p>Konto pokazuje historię zamówień i zapisuje dane do kolejnych zakupów. Hasła przechowujemy wyłącznie w postaci zaszyfrowanego skrótu. Aby usunąć konto, napisz do nas z adresu e-mail przypisanego do konta.</p> },
+  { id: 'spory', t: 'Spory i zmiany regulaminu', c: <><p>Sprawę możesz skierować do miejskiego lub powiatowego rzecznika konsumentów, a także do stałego polubownego sądu konsumenckiego przy Inspekcji Handlowej.</p><p>Regulamin może się zmienić z ważnych powodów, np. zmiany prawa lub metod płatności. Do zamówienia stosujemy wersję z dnia jego złożenia. Obowiązuje prawo polskie, bez ograniczania praw konsumenta.</p></> },
+];
 
 export default function Regulamin() {
-  return (
-    <>
-      <PageHero eyebrow="Informacje prawne" title={<>Regulamin <span className="glowtext">sklepu</span></>} />
-      <section className="sec-tight"><div className="wrap prose" style={{ maxWidth: 860 }}>
-        <div className="notice warn" style={{ marginBottom: 28 }}>Wersja robocza. Pola oznaczone {TODO} (dane sprzedawcy, NIP, adres, formularz odstąpienia) wypełnia właściciel sklepu; całość powinien zatwierdzić prawnik przed uruchomieniem sprzedaży.</div>
-        <h2>1. Sprzedawca</h2>
-        <p>Sklepem ARMIA MATRIXA™ (armiamatrixa.pl) prowadzi: {TODO} (nazwa, adres, NIP, e-mail: kontakt@armiamatrixa.pl).</p>
-        <h2>2. Pre-order</h2>
-        <p>Produkty sprzedawane są w formule pre-order. Zamówienie składa się w czasie trwania sprzedaży, a produkcja i pakowanie rozpoczynają się po jej zakończeniu. Termin planowanej wysyłki podawany jest przy każdym dropie i produkcie. Produkt nie jest wysyłany od razu po złożeniu zamówienia.</p>
-        <h2>3. Zamówienia i płatności</h2>
-        <p>Ceny podane są w złotych (PLN) i zawierają podatek VAT, jeśli ma zastosowanie. Płatności obsługuje Stripe: karta, BLIK, Przelewy24. Zamówienie jest przyjęte po zaksięgowaniu płatności.</p>
-        <h2>4. Dostawa</h2>
-        <p>Dostawa realizowana jest przez InPost Paczkomaty lub jako odbiór osobisty w klubie Spartan Chorzów. Koszt dostawy wyświetlany jest przed złożeniem zamówienia. Niektóre zestawy zawierają darmową wysyłkę.</p>
-        <h2>5. Odstąpienie od umowy i reklamacje</h2>
-        <p>Konsument ma prawo odstąpić od umowy w terminie 14 dni od otrzymania towaru, z zastrzeżeniem wyjątków przewidzianych w przepisach. Reklamacje należy zgłaszać na adres kontakt@armiamatrixa.pl. Szczegóły i wzór formularza: {TODO}.</p>
-        <h2>6. Konto klienta</h2>
-        <p>Rejestracja jest dobrowolna. Konto pozwala śledzić zamówienia i zapisać dane do kolejnych zakupów. Hasła są przechowywane wyłącznie w postaci haszowanej.</p>
-        <h2>7. Zapis na pre-order i powiadomienia</h2>
-        <p>Zapis na powiadomienie o starcie pre-orderu jest bezpłatny, wymaga konta i włączonych powiadomień push. Zapisani otrzymują powiadomienie w kolejności zapisu. Zapis nie rezerwuje produktów ani nie gwarantuje zakupu, a liczba sztuk w dropie jest ograniczona.</p>
-        <h2>8. Postanowienia końcowe</h2>
-        <p>W sprawach nieuregulowanych stosuje się prawo polskie. Regulamin może być zmieniany; zmiany nie dotyczą zamówień złożonych wcześniej.</p>
-      </div></section>
-    </>
-  );
+  return <LegalPage title={<span className="glowtext">Regulamin sklepu</span>} lead="Krótko i konkretnie: jak kupujesz, kiedy wysyłamy i co możesz zrobić, gdy coś pójdzie nie tak." updated="23 grudnia 2026" secs={S} />;
 }

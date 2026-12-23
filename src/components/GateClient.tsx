@@ -1,11 +1,16 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Countdown } from '@/components/Countdown';
-import { Logo } from '@/components/Logo';
+import { NotifyForm } from '@/components/Forms';
+import { Icon } from '@/components/Icons';
+import { BrandIcon } from '@/components/BrandIcon';
+import { Snow } from '@/components/Snow';
+import { SOCIALS } from '@/content/site';
 
 export function GateClient({ target }: { target: number }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [show, setShow] = useState(false);
   useEffect(() => {
     const ms = target - Date.now();
     if (ms <= 0 || ms > 2 ** 31) return;
@@ -13,8 +18,9 @@ export function GateClient({ target }: { target: number }) {
     return () => clearTimeout(t);
   }, [target]);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); setBusy(true); setErr('');
+    e.preventDefault();
     const password = String(new FormData(e.currentTarget).get('password') || '');
+    setBusy(true); setErr('');
     try {
       const r = await fetch('/api/gate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
       if (r.ok) return location.assign('/');
@@ -24,21 +30,33 @@ export function GateClient({ target }: { target: number }) {
   };
   return (
     <main className="gate">
-      <div className="beam" aria-hidden="true" />
+      <div className="hero-media" aria-hidden="true"><video poster="/img/hero-poster.webp" autoPlay muted loop playsInline preload="metadata" disablePictureInPicture><source src="/video/hero.webm" type="video/webm" /><source src="/video/hero.mp4" type="video/mp4" /></video></div>
+      <div className="hero-ray" aria-hidden="true" />
+      <Snow />
       <div className="gate-in">
-        <div className="gate-logo"><Logo name="am-mark" className="mlogo-img" label="ARMIA MATRIXA™" /></div>
-        <div className="eyebrow">ARMIA MATRIXA™ · #TEAMMATRIX</div>
-        <h1 className="display">Start strony <span className="glowtext">już wkrótce</span></h1>
-        <p className="lead" style={{ margin: '14px auto 30px', textAlign: 'center' }}>Oficjalna strona i sklep Michała „MATRIX” Królika. Więcej niż sport. To Armia.</p>
+        <img className="gate-logo" src="/logos/am-color.png" alt="ARMIA MATRIXA™" width={705} height={454} />
+        <h1 className="display">Ruszamy <span className="glowtext">po Nowym Roku</span></h1>
+        <p className="lead">Na stronie trwają modernizacje. Szykujemy nową odsłonę Armii Matrixa™: sklep, treningi i wszystko o walkach w jednym miejscu.</p>
         <Countdown target={target} big doneText="Startujemy!" />
-        <form className="gate-form" onSubmit={submit}>
-          <label htmlFor="gate-pw" className="lbl">Masz dostęp przedpremierowy?</label>
-          <div className="gate-row">
-            <input id="gate-pw" name="password" type="password" required autoComplete="current-password" placeholder="Hasło" aria-label="Hasło dostępu" />
-            <button className="btn btn-primary" disabled={busy}>{busy ? '…' : 'Wejdź'}</button>
-          </div>
-          <div className="msg err" role="alert">{err}</div>
-        </form>
+        <div className="gate-two">
+          <section className="glass gate-box">
+            <h2><Icon n="mail" size={20} />Dowiedz się pierwszy</h2>
+            <p className="muted">Osoby z listy dostaną informację o premierze jako pierwsze.</p>
+            <NotifyForm source="premiera" button="Zapisz mnie" consentText="Zgadzam się na e-mail o premierze strony." okText="Napiszemy w dniu premiery, zanim ogłosimy ją w social mediach." />
+          </section>
+          <section className="glass gate-box">
+            <h2><Icon n="lock" size={20} />Mam hasło dostępu</h2>
+            <p className="muted">Wejście dla ekipy. Zapamiętamy je na tym urządzeniu.</p>
+            <form className="nl" onSubmit={submit}>
+              <div className="nl-row">
+                <span className="pwf"><input className="inp" name="password" type={show ? 'text' : 'password'} required autoComplete="current-password" placeholder="Hasło" aria-label="Hasło dostępu" /><button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Ukryj hasło' : 'Pokaż hasło'}><Icon n="eye" size={18} /></button></span>
+                <button className="btn btn-primary" disabled={busy}>{busy ? 'Sprawdzam…' : 'Wejdź'}</button>
+              </div>
+              {err && <div className="notice err" role="alert">{err}</div>}
+            </form>
+          </section>
+        </div>
+        <div className="ftr-soc gate-soc">{SOCIALS.map((s) => <a key={s.key} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label}><BrandIcon n={s.key} size={18} /></a>)}</div>
       </div>
     </main>
   );

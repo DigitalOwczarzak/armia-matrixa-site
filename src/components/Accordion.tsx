@@ -1,23 +1,23 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
+import { Icon } from '@/components/Icons';
 
 export type AccItem = { q: string; a: string; link?: { href: string; label: string } };
 
 export function Accordion({ items }: { items: AccItem[] }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <div>
+    <div className="fq-list">
       {items.map((it, i) => (
-        <div key={it.q} className={'acc' + (open === i ? ' open' : '')}>
+        <div key={it.q} className={'acc rv rv-r' + (open === i ? ' open' : '')} style={{ '--d': `${Math.min(i, 6) * 0.06}s` } as React.CSSProperties}>
           <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
-            <span className="num">{String(i + 1).padStart(2, '0')}</span>
             <span>{it.q}</span>
-            <span className="plus" aria-hidden="true" />
+            <span className="acc-x" aria-hidden="true"><Icon n="plus" size={17} /></span>
           </button>
-          <div className="acc-body" role="region"><div>
-            <p>{it.a}{it.link && (<><br /><br /><Link className="link-arrow" href={it.link.href}>{it.link.label} →</Link></>)}</p>
-          </div></div>
+          <div className="acc-body" inert={open !== i}><div><div className="acc-in">
+            <p>{it.a}</p>{it.link && <Link className="link-arrow" href={it.link.href}>{it.link.label} →</Link>}
+          </div></div></div>
         </div>
       ))}
     </div>

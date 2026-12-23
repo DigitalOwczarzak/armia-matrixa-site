@@ -3,13 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { Partner } from '@/content/site';
 import { Logo } from '@/components/Logo';
+import { Icon } from '@/components/Icons';
 
 const GROUP: Record<string, string> = { partner: 'Partner', sponsor: 'Sponsor', klub: 'Klub', inni: 'Zespół' };
 const TAG: Record<string, string> = {
-  nowi: 'Budownictwo · nadzór · inwestycje', stofin: 'Doradztwo finansowe', gentlemen: 'Barber shop · Chorzów', rodor: 'Instalacje · fotowoltaika · pompy ciepła',
+  nowi: 'Budownictwo, nadzór, inwestycje', stofin: 'Doradztwo finansowe', gentlemen: 'Barber shop, Chorzów', rodor: 'Instalacje, fotowoltaika, pompy ciepła',
   proinwest: 'Partner biznesowy', montage: 'Partner projektu', piroshop: 'Pirotechnika i oprawa eventów', charakterni: 'Odzież sportowa i uliczna',
-  musclepump: 'Suplementy i odżywki', immortal: 'Suplementy i odżywki', sibiga: 'Sprzęt i odzież do sportów walki', paco: 'Klub sportów walki · Mysłowice',
-  spartan: 'Klub sportów walki · Chorzów', forma: 'Fitness i siłownia · Mikołów', artnox: 'Menadżer MATRIXA', 'digital-owczarzak': 'Strona · sklep · branding',
+  musclepump: 'Suplementy i odżywki', immortal: 'Suplementy i odżywki', sibiga: 'Sprzęt i odzież do sportów walki', paco: 'Klub sportów walki, Mysłowice',
+  spartan: 'Klub sportów walki, Chorzów', forma: 'Fitness i siłownia, Mikołów', artnox: 'Menadżer MATRIXA', 'digital-owczarzak': 'Strona, sklep, branding',
 };
 const DUR = 7000;
 
@@ -32,22 +33,21 @@ export function PartnerSpotlight({ partners }: { partners: Partner[] }) {
   return (
     <div className="spot" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <div className="spot-stage" key={p.slug}>
-        <div className="spot-logo"><Logo name={p.logo} className="plogo-img" label={p.name} /><i className="spot-ring" aria-hidden="true" /></div>
+        <div className="spot-logo"><Logo name={p.logo} label={p.name} /></div>
         <div className="spot-body">
-          <div className="tagrow" style={{ margin: 0 }}><span className="tag blue">{p.role || GROUP[p.group]}</span>{TAG[p.slug] && <span className="tag">{TAG[p.slug]}</span>}{p.isNew && <span className="pill-new">NOWI</span>}</div>
+          <div className="tagrow" style={{ margin: 0 }}><span className="tag blue">{p.role || GROUP[p.group]}</span>{TAG[p.slug] && <span className="tag">{TAG[p.slug]}</span>}</div>
           <h3 className="spot-name">{p.name}</h3>
           <p className="lead spot-text">{p.text}</p>
-          {p.url && <a className="btn btn-sm" href={p.url} target="_blank" rel="noopener noreferrer">{p.cta || 'Odwiedź stronę'} →</a>}
+          {p.url && <a className="btn btn-sm" href={p.url} target="_blank" rel="noopener noreferrer">{p.cta || 'Odwiedź stronę'}</a>}
         </div>
-        <div className="spot-count">{String(i + 1).padStart(2, '0')}<small>/ {String(list.length).padStart(2, '0')}</small></div>
       </div>
       <div className="spot-progress" aria-hidden="true"><i key={key + '-' + i} className={paused ? 'is-paused' : ''} style={{ ['--dur' as string]: `${DUR}ms` } as CSSProperties} /></div>
       <div className="spot-nav">
-        <button className="ibtn" aria-label="Poprzedni" onClick={() => go(i - 1)}>←</button>
+        <button className="arr" aria-label="Poprzedni" onClick={() => go(i - 1)}><Icon n="left" size={17} /></button>
         <div className="spot-tabs" ref={tabs}>
-          {list.map((x, n) => <button key={x.slug} className={'spot-tab' + (n === i ? ' on' : '')} onClick={() => go(n)} aria-label={x.name} aria-current={n === i}><Logo name={x.logo} className="plogo-img" /></button>)}
+          {list.map((x, n) => <button key={x.slug} className={'spot-tab' + (n === i ? ' on' : '')} onClick={() => go(n)} aria-label={x.name} aria-current={n === i}><Logo name={x.logo} /></button>)}
         </div>
-        <button className="ibtn" aria-label="Następny" onClick={() => go(i + 1)}>→</button>
+        <button className="arr" aria-label="Następny" onClick={() => go(i + 1)}><Icon n="right" size={17} /></button>
       </div>
     </div>
   );

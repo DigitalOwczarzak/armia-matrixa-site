@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 
-// Padający śnieg: prawdziwe, sześcioramienne płatki (kryształki) rysowane na canvasie. Przełącznik w prawym dolnym rogu.
+// Padający śnieg: prawdziwe, sześcioramienne płatki (kryształki) rysowane na canvasie. Przełącznik w lewym dolnym rogu.
 type Sprite = HTMLCanvasElement;
 function drawFlake(size: number, kind: number, color: string): Sprite {
   const dpr = 2, c = document.createElement('canvas');
@@ -90,7 +90,11 @@ export function Snow() {
     <>
       {on && <canvas ref={ref} className="snow" aria-hidden="true" />}
       <button type="button" className={'snow-btn' + (on ? ' is-on' : '')} onClick={toggle} aria-pressed={on} aria-label={on ? 'Wyłącz śnieg' : 'Włącz śnieg'} title={on ? 'Wyłącz śnieg' : 'Włącz śnieg'}>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 2v20M4.2 7l15.6 10M4.2 17 19.8 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" />{!on && <path d="M3 3l18 18" strokeWidth="2.2" />}</svg>
+        <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {[0, 60, 120, 180, 240, 300].map((r) => <path key={r} transform={`rotate(${r} 16 16)`} d="M16 16V2.5M16 6.5l-2.8-2.4M16 6.5l2.8-2.4M16 10.8l-3.6-2.9M16 10.8l3.6-2.9" />)}
+          <path d="M16 13.2l2.42 1.4v2.8L16 18.8l-2.42-1.4v-2.8Z" />
+          {!on && <path d="M4 4l24 24" strokeWidth="2.4" />}
+        </svg>
       </button>
     </>
   );

@@ -23,25 +23,28 @@ export async function GET(req: Request, { params }: Ctx) {
   try {
     switch (resource) {
       case 'stats': {
-        const [o, s, sub, c] = await Promise.all([
-          one<Row>(`SELECT count(*) FILTER (WHERE status IN ('paid','packed','shipped','delivered'))::int AS paid,
-                           count(*) FILTER (WHERE status='paid')::int AS to_pack,
-                           coalesce(sum(total_cents) FILTER (WHERE status IN ('paid','packed','shipped','delivered')),0)::bigint AS revenue,
-                           count(*) FILTER (WHERE status='pending' AND created_at > now()-interval '2 hours')::int AS pending FROM orders`),
-          one<Row>(`SELECT count(*) FILTER (WHERE status='nowe')::int AS new_msgs, count(*)::int AS all_msgs FROM submissions`),
-          one<Row>(`SELECT count(*)::int AS n FROM subscribers WHERE status='active'`),
-          one<Row>(`SELECT count(*)::int AS n FROM users WHERE role='customer'`),
+        const days = [7, 30, 90].includes(Number(url.searchParams.get('dni'))) ? Number(url.searchParams.get('dni')) : 30;
+        const PAID = "('paid','packed','shipped','delivered')", TZ = "'Europe/Warsaw'";
+        const from = `((now() AT TIME ZONE ${TZ})::date - ${days - 1})::timestamp AT TIME ZONE ${TZ}`;
+        q("DELETE FROM visits WHERE created_at < now()-interval '13 months'").catch(() => {});
+        // Dwa okresy naraz: bieżący i poprzedni tej samej długości, dzień po dniu (czas polski).
+        const [series, now, sources, pages, top, recent, signups, todo] = await Promise.all([
+          q<Row>(`SELECT to_char(d,'YYYY-MM-DD') AS d, coalesce(o.cents,0)::float8 AS cents, coalesce(o.n,0)::int AS n, coalesce(v.n,0)::int AS visits
+            FROM generate_series((now() AT TIME ZONE ${TZ})::date - ${days * 2 - 1}, (now() AT TIME ZONE ${TZ})::date, interval '1 day') d
+            LEFT JOIN (SELECT (coalesce(paid_at,created_at) AT TIME ZONE ${TZ})::date AS k, sum(total_cents) AS cents, count(*) AS n FROM orders WHERE status IN ${PAID} GROUP BY 1) o ON o.k=d::date
+            LEFT JOIN (SELECT (created_at AT TIME ZONE ${TZ})::date AS k, count(DISTINCT sid) AS n FROM visits WHERE created_at > now()-interval '${days * 2 + 1} days' GROUP BY 1) v ON v.k=d::date
+            ORDER BY d`),
+          one<Row>(`SELECT count(DISTINCT sid)::int AS n FROM visits WHERE seen_at > now()-interval '100 seconds'`),
+          q<Row>(`SELECT src, count(DISTINCT sid)::int AS n FROM visits WHERE src IS NOT NULL AND created_at >= ${from} GROUP BY 1 ORDER BY 2 DESC`),
+          q<Row>(`SELECT path, count(DISTINCT sid)::int AS n FROM visits WHERE created_at >= ${from} GROUP BY 1 ORDER BY 2 DESC LIMIT 6`),
+          q<Row>(`SELECT i->>'name' AS name, sum((i->>'qty')::int)::int AS qty, sum((i->>'qty')::int * (i->>'price_cents')::int)::float8 AS cents FROM orders, jsonb_array_elements(items) i WHERE status IN ${PAID} AND coalesce(paid_at,created_at) >= ${from} GROUP BY 1 ORDER BY 3 DESC LIMIT 6`).catch(() => []),
+          q<Row>('SELECT number,name,status,total_cents,created_at,items FROM orders ORDER BY created_at DESC LIMIT 6'),
+          one<Row>(`SELECT (SELECT count(*)::int FROM subscribers WHERE status='active') AS newsletter, (SELECT count(*)::int FROM preorder_signups) AS preorder, (SELECT count(*)::int FROM users WHERE role='customer') AS konta,
+            (SELECT count(*)::int FROM submissions WHERE kind='kontakt') AS kontakt, (SELECT count(*)::int FROM submissions WHERE kind='wspolpraca') AS wspolpraca, (SELECT count(*)::int FROM submissions WHERE kind='trening') AS trening`),
+          one<Row>(`SELECT (SELECT count(*)::int FROM orders WHERE status='paid') AS to_pack, (SELECT count(*)::int FROM submissions WHERE status='nowe') AS new_msgs,
+            (SELECT count(*)::int FROM orders WHERE status='pending' AND created_at > now()-interval '2 hours') AS pending`),
         ]);
-        const recent = await q('SELECT number,name,status,total_cents,created_at FROM orders ORDER BY created_at DESC LIMIT 6');
-        const daily = await q(`SELECT date_trunc('day', paid_at)::date AS d, sum(total_cents)::bigint AS cents FROM orders WHERE paid_at > now()-interval '30 days' AND status IN ('paid','packed','shipped','delivered') GROUP BY 1 ORDER BY 1`);
-        const PAID = "('paid','packed','shipped','delivered')";
-        const [byStatus, top, byKind, growth] = await Promise.all([
-          q(`SELECT status, count(*)::int AS n FROM orders GROUP BY status`),
-          q(`SELECT i->>'name' AS name, sum((i->>'qty')::int)::int AS qty, sum((i->>'qty')::int * (i->>'price_cents')::int)::bigint AS cents FROM orders, jsonb_array_elements(items) i WHERE status IN ${PAID} GROUP BY 1 ORDER BY 3 DESC LIMIT 6`).catch(() => []),
-          q(`SELECT kind, count(*)::int AS n, count(*) FILTER (WHERE status='nowe')::int AS new_n FROM submissions GROUP BY kind`),
-          one<Row>(`SELECT (SELECT count(*)::int FROM users WHERE role='customer' AND created_at > now()-interval '30 days') AS customers30, (SELECT count(*)::int FROM subscribers WHERE created_at > now()-interval '30 days') AS subs30, (SELECT coalesce(avg(total_cents),0)::int FROM orders WHERE status IN ${PAID}) AS aov`),
-        ]);
-        return json({ ok: true, orders: o, submissions: s, subscribers: sub?.n ?? 0, customers: c?.n ?? 0, recent, daily, byStatus, top, byKind, growth });
+        return json({ ok: true, days, series, live: now?.n ?? 0, sources, pages, top, recent, signups, todo });
       }
       case 'orders': return json({ ok: true, rows: await q('SELECT * FROM orders ORDER BY created_at DESC LIMIT 300') });
       case 'products': return json({ ok: true, rows: await q('SELECT * FROM products ORDER BY sort, id') });

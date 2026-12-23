@@ -21,7 +21,7 @@ const SET: Record<string, { title: string; items: QA[] }> = {
   ] },
   fights: { title: 'Walki, gale i bilans', items: [
     { q: 'Jaki jest bilans walk w FAME MMA?', a: 'W FAME MMA stoczyłem cztery walki: trzy zwycięstwa (FAME 27, 30 i 31) i jedną porażkę (FAME 32). Szczegóły każdej walki, plakaty i rywali znajdziesz na tej stronie.' },
-    { q: 'Kiedy kolejna walka?', a: 'Najbliższe wydarzenie to gala 20 grudnia 2026 w MOSIR Mysłowice. Aktualne informacje o kolejnych startach publikujemy w social mediach i na tej stronie.' },
+    { q: 'Kiedy kolejna walka?', a: 'Termin kolejnej walki ogłosimy, gdy tylko będzie potwierdzony. Aktualne informacje o kolejnych startach publikujemy w social mediach i na tej stronie.' },
     { q: 'Jakie zasady obowiązywały w poszczególnych walkach?', a: 'To zależy od gali: K-1 w małych rękawicach, boks w małych rękawicach i K-1 w formule open. Zasady widzisz przy każdej walce na liście.' },
     { q: 'Dlaczego Michał wychodzi do większych rywali?', a: 'Taka jest jego filozofia: wyzwanie jest ważniejsze od wygody. Szybkość, mobilność, technika i doświadczenie mają równoważyć różnicę warunków fizycznych.' },
     { q: 'Gdzie kupić bilety na wydarzenia?', a: 'Bilety sprzedaje organizator danej gali. Linki i informacje o dostępności publikujemy w social mediach przed wydarzeniem.' },
@@ -67,11 +67,20 @@ const SET: Record<string, { title: string; items: QA[] }> = {
     { q: 'Jak liczony jest bilans w FAME MMA?', a: 'Liczymy walki stoczone w ramach FAME MMA: cztery walki, trzy zwycięstwa i jedna porażka.' },
     { q: 'Mam ofertę współpracy opartą o zasięgi. Gdzie ją przesłać?', a: 'Użyj formularza w zakładce Współpraca. Chętnie przygotujemy szczegółowe dane o zasięgach pod konkretny projekt.', link: { href: '/wspolpraca', label: 'Współpraca' } },
   ] },
+  panel: { title: 'Panel i konto: pytania', items: [
+    { q: 'Czy konto jest płatne?', a: 'Nie. Konto w Armii Matrixa™ jest darmowe i nie zobowiązuje do zakupów.' },
+    { q: 'Czy mogę kupować bez konta?', a: 'Tak. Do zamówienia wystarczy adres e-mail. Konto daje historię zamówień, zapisane dane i miejsce w kolejce do dropu.' },
+    { q: 'Jak się zalogować?', a: 'Adresem e-mail i hasłem albo kontem Google. Po zalogowaniu zapamiętujemy Cię na tym urządzeniu, jeśli zaznaczysz tę opcję.', link: { href: '/konto', label: 'Przejdź do logowania' } },
+    { q: 'Nie pamiętam hasła. Co zrobić?', a: 'Na ekranie logowania wybierz „Nie pamiętasz hasła?”. Wyślemy link do ustawienia nowego.' },
+    { q: 'Jak usunąć konto?', a: 'Napisz do nas z adresu e-mail przypisanego do konta. Usuniemy konto i dane, których nie musimy przechowywać z mocy prawa.', link: { href: '/kontakt', label: 'Napisz do nas' } },
+  ] },
   shop: { title: 'Wszystko, co warto wiedzieć przed zamówieniem', items: [...FAQ_SHOP, ...SKLEP_EXTRA] },
 };
 
 export function faqFor(path: string): { title: string; items: QA[] } | null {
-  if (path === '/' || path === '/sklep' || path === '/faq') return null;
+  if (path === '/') return SET.about;
+  if (path === '/panel') return SET.panel;
+  if (path === '/sklep') return SET.shop;
   if (path.startsWith('/matrix')) return SET.about;
   if (path.startsWith('/walki')) return SET.fights;
   if (path.startsWith('/trening')) return SET.training;

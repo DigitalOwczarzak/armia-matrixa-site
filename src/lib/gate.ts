@@ -1,6 +1,6 @@
 // Blokada „przedpremierowa”: do czasu startu strona jest dostępna po haśle. Hasło i sekret tylko w zmiennych środowiskowych.
 export const GATE_COOKIE = 'am-gate';
-export const launchAt = () => Date.parse(process.env.LAUNCH_AT || '2026-12-25T12:00:00+01:00');
+export const launchAt = () => Date.parse(process.env.LAUNCH_AT || '2027-01-02T19:20:00+01:00');
 export const gateActive = () => Boolean(process.env.GATE_PASSWORD) && Date.now() < launchAt();
 
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('');

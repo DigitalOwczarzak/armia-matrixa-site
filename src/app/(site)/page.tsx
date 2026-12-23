@@ -1,5 +1,7 @@
 import { LevitatingBox } from '@/components/LevitatingBox';
-import { BoxStatus, BtsSection, CollabTeaser, FaqSection, FightsSection, GalaSection, ReachStats, Head, Rv, Hero, JoinSection, PartnersWall, ShopCountdown, SocialSection, StorySection, TrainingTeaser } from '@/components/Sections';
+import { FightsSection } from '@/components/FightsSection';
+import { LogoRow } from '@/components/SponsorStrip';
+import { BtsSection, Head, Hero, JoinSection, ReachStats, ShopCountdown, SocialSection, StorySection, TrainingTeaser, WorldCards } from '@/components/Sections';
 import { getPartners, getProducts, getSettings, shopState } from '@/lib/content';
 
 export default async function Home() {
@@ -7,21 +9,18 @@ export default async function Home() {
   const shop = shopState(products, settings);
   return (
     <>
-      <Hero settings={settings} nextDropAt={shop.nextDropAt} shopOpen={shop.isOpen} />
-      <GalaSection />
-      <ShopCountdown settings={settings} nextDropAt={shop.nextDropAt} shopOpen={shop.isOpen} />
-      <LevitatingBox />
-      <BoxStatus progress={settings.box_progress} />
+      <Hero settings={settings} nextDropAt={shop.nextDropAt} />
+      <LogoRow partners={partners} />
+      <WorldCards />
       <StorySection />
-      <FightsSection limit={2} />
+      <FightsSection teaser />
+      <LevitatingBox products={products} />
+      <ShopCountdown settings={settings} nextDropAt={shop.nextDropAt} />
       <TrainingTeaser />
-      <section className="sec-tight"><div className="wrap"><Rv><Head eyebrow="#TEAMMATRIX · Liczby" title={<>Społeczność, która <span className="glowtext">rośnie z każdym dniem</span></>} /></Rv><ReachStats /></div></section>
-      <SocialSection />
       <BtsSection />
+      <SocialSection />
+      <section className="sec-tight"><div className="wrap"><Head center title={<>Społeczność w <span className="glowtext">liczbach</span></>} /><ReachStats /></div></section>
       <JoinSection />
-      <PartnersWall partners={partners} />
-      <CollabTeaser />
-      <FaqSection />
     </>
   );
 }

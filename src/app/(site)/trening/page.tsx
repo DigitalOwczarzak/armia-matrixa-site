@@ -1,24 +1,43 @@
 import type { Metadata } from 'next';
 import { Head, PageHero, Rv } from '@/components/Sections';
 import { TrainingForm } from '@/components/Forms';
-import { TRAINING_FORMS, TRAINING_LEVELS } from '@/content/site';
+import { Icon } from '@/components/Icons';
+import { TRAINING_LEVELS } from '@/content/site';
 
 export const metadata: Metadata = { title: 'Treningi', description: 'Treningi personalne z Michałem „MATRIX” Królikiem: indywidualnie, w parze lub w małej grupie. Każdy poziom zaawansowania.' };
+
+const FORMS = [
+  { i: 'user', t: 'Indywidualnie', x: 'Cała uwaga na Tobie. Najszybsza droga do poprawy techniki.', n: '1 na 1' },
+  { i: 'users', t: 'W parze', x: 'Trenujesz z partnerem lub partnerką i od razu ćwiczycie w praktyce.', n: '2 osoby' },
+  { i: 'grid', t: 'Mała grupa', x: 'Energia zespołu, a jednocześnie czas na poprawki dla każdej osoby.', n: 'kilka osób' },
+];
+const NEXT = [['Wysyłasz zgłoszenie', 'Trzy krótkie kroki. Zajmie Ci to około dwóch minut.'], ['Ustalamy szczegóły', 'Odzywam się, dobieramy miejsce, termin i cenę.'], ['Zaczynamy trening', 'Pracujemy według planu dopasowanego do Twojego celu.']];
 
 export default function Trening() {
   return (
     <>
-      <PageHero eyebrow="MATRIX™ · Trening personalny" title={<>Trenuj <span className="glowtext">ze mną</span></>} text="Nie musisz być zawodnikiem. Nie musisz mieć wieloletniego doświadczenia. Niezależnie od poziomu znajdziesz tutaj miejsce dla siebie i trening dopasowany do Twoich potrzeb." />
+      <PageHero img="/img/hero/trening.webp" pos="60% 40%" eyebrow="Treningi personalne" title={<>Trenuj <span className="glowtext">ze mną</span></>} text="Nie musisz być zawodnikiem ani mieć doświadczenia. Dopasujemy trening do Twojego poziomu, celu i grafiku.">
+        <div className="btn-row"><a href="#zapisy" className="btn btn-primary">Zapisz się na trening</a></div>
+      </PageHero>
+
       <section className="sec-tight"><div className="wrap">
-        <div className="grid g3">{TRAINING_LEVELS.map((l, i) => <Rv key={l.no} d={i * 0.08}><div className="card card-hover" style={{ height: '100%' }}><span className="num">{l.no}</span><h3 className="h3" style={{ margin: '14px 0 10px' }}>{l.title}</h3><p className="muted" style={{ margin: 0 }}>{l.text}</p></div></Rv>)}</div>
+        <Head title={<>Wybierz <span className="glowtext">formę treningu</span></>} />
+        <div className="grid g3">{FORMS.map((f) => <div key={f.t} className="card card-hover icard"><div className="ic-top"><span className="sq"><Icon n={f.i} size={24} /></span><span className="tag">{f.n}</span></div><h3 className="h3">{f.t}</h3><p>{f.x}</p></div>)}</div>
       </div></section>
+
       <section className="sec-tight"><div className="wrap">
-        <Rv><Head eyebrow="Wybierz formę treningu" title={<>Indywidualnie, w parze <span className="glowtext">lub w grupie</span></>} /></Rv>
-        <div className="grid g3">{TRAINING_FORMS.map((f, i) => <Rv key={f} d={i * 0.07}><div className="card stat"><span className="num">0{i + 1}</span><b style={{ fontSize: 20, marginTop: 10 }}>{f}</b></div></Rv>)}</div>
+        <Head title={<>Dla każdego <span className="glowtext">poziomu</span></>} />
+        <div className="lvls">{TRAINING_LEVELS.map((l, i) => (
+          <Rv key={l.no} from={i % 2 ? 'r' : 'l'}><div className="glass lvl"><span className="lvl-b" aria-hidden="true">{[0, 1, 2].map((k) => <i key={k} className={k <= i ? 'on' : ''} />)}</span><h3 className="h3">{l.title}</h3><p>{l.text}</p></div></Rv>
+        ))}</div>
       </div></section>
-      <section className="sec"><div className="wrap" style={{ maxWidth: 860 }}>
-        <Rv><Head eyebrow="#TEAMMATRIX · Zgłoszenie" title={<>Zacznijmy <span className="glowtext">od rozmowy</span></>} text="Wypełnij formularz i napisz kilka słów o sobie, swoim poziomie oraz tym, czego szukasz. Wrócę do Ciebie z informacją dotyczącą treningu." /></Rv>
-        <Rv><div className="card"><TrainingForm /></div></Rv>
+
+      <section className="sec" id="zapisy"><div className="halo r" aria-hidden="true" /><div className="wrap form-split">
+        <div className="form-side">
+          <Head eyebrow="Zapisy" title={<>Zacznijmy <span className="glowtext">od rozmowy</span></>} text="Napisz, na jakim jesteś poziomie i czego szukasz." />
+          <ol className="nx">{NEXT.map(([t, x], i) => <Rv key={t} from="l" d={i * 0.07}><li><i>{i + 1}</i><div><b>{t}</b><p>{x}</p></div></li></Rv>)}</ol>
+        </div>
+        <Rv from="r"><TrainingForm /></Rv>
       </div></section>
     </>
   );

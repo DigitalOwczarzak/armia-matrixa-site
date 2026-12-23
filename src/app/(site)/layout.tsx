@@ -11,6 +11,7 @@ import { Intro } from '@/components/Intro';
 import { Snow } from '@/components/Snow';
 import { ScrollProgress } from '@/components/ScrollProgress';
 import { PwaInit } from '@/components/PwaInit';
+import { Pulse } from '@/components/Pulse';
 import { RefreshAt } from '@/components/RefreshAt';
 import { getPartners, getProducts, getSettings, shopState } from '@/lib/content';
 import { currentUser } from '@/lib/auth';
@@ -36,6 +37,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Footer />
       <RefreshAt at={nextEdge} />
       <Cookies />
+      <Pulse />
       <ScrollProgress />
       <Snow />
       <Assistant />

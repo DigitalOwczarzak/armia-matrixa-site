@@ -97,7 +97,7 @@ export function Checkout({ user }: { user: { name: string; email: string; phone:
           {ship === 'pickup' && <div className="notice">Odbiór osobisty w klubie Spartan Chorzów. Poinformujemy Cię e-mailem, gdy zamówienie będzie gotowe.</div>}
         </div>
         <div className="card form">
-          <label className="check"><input type="checkbox" name="terms" required /><span>Akceptuję <Link href="/regulamin" target="_blank" style={{ textDecoration: 'underline' }}>regulamin sklepu</Link> i <Link href="/polityka-prywatnosci" target="_blank" style={{ textDecoration: 'underline' }}>politykę prywatności</Link>. Rozumiem, że zamawiam w formule pre-order: produkt nie jest wysyłany od razu.</span></label>
+          <label className="check"><input type="checkbox" name="terms" required /><span>Akceptuję <Link href="/regulamin" target="_blank" style={{ textDecoration: 'underline' }}>regulamin sklepu</Link> i <Link href="/polityka-prywatnosci" target="_blank" style={{ textDecoration: 'underline' }}>politykę prywatności</Link>. Produkty z pre-orderu wysyłamy po zakończeniu produkcji, zgodnie z terminem przy produkcie.</span></label>
         </div>
       </div>
       <div className="card" style={{ position: 'sticky', top: 96 }}>

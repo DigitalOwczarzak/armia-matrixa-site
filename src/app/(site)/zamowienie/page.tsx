@@ -9,7 +9,7 @@ export default async function Zamowienie() {
   const user = await currentUser().catch(() => null);
   return (
     <>
-      <PageHero eyebrow="ARMIA MATRIXA™ · Sklep" title={<>Złóż <span className="glowtext">zamówienie</span></>} />
+      <PageHero center title={<>Złóż <span className="glowtext">zamówienie</span></>} />
       <section className="sec-tight"><div className="wrap"><Checkout user={user ? { name: user.name, email: user.email, phone: user.phone ?? '' } : null} /></div></section>
     </>
   );

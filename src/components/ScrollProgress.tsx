@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 
 /** Cienki pasek postępu przewijania strony przy dolnej krawędzi ekranu. */
 export function ScrollProgress() {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     let raf = 0;
     const upd = () => {
@@ -17,5 +17,5 @@ export function ScrollProgress() {
     const ro = new ResizeObserver(on); ro.observe(document.body);
     return () => { removeEventListener('scroll', on); removeEventListener('resize', on); ro.disconnect(); if (raf) cancelAnimationFrame(raf); };
   }, []);
-  return <div className="sp" aria-hidden="true"><div className="sp-bar" ref={ref} /></div>;
+  return <div className="sprog" aria-hidden="true"><i ref={ref} /></div>;
 }

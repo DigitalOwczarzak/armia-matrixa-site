@@ -1,25 +1,34 @@
 import type { Metadata } from 'next';
 import { CollabForm } from '@/components/Forms';
+import { Icon } from '@/components/Icons';
 import { Head, PageHero, ReachStats, Rv } from '@/components/Sections';
 import { COLLAB_OFFERS } from '@/content/site';
 
 export const metadata: Metadata = { title: 'Współpraca', description: 'Sponsoring, content, produkty i eventy: zbudujmy coś dużego razem z ARMIA MATRIXA™.' };
 
+const IC = ['trophy', 'eye', 'users', 'play', 'box', 'bolt', 'cal'];
+const NEXT = [['Opisujesz pomysł', 'Zaznacz, co Cię interesuje, i dodaj kilka zdań o marce.'], ['Rozmawiamy', 'Zapoznaję się ze zgłoszeniem i wracam z konkretną odpowiedzią.'], ['Działamy', 'Ustalamy zakres, terminy i ruszamy z projektem.']];
+
 export default function Wspolpraca() {
   return (
     <>
-      <PageHero eyebrow="#TEAMMATRIX · Współpraca" title={<>Zbudujmy coś <span className="glowtext">dużego razem!</span></>} text="ARMIA MATRIXA™ to nie tylko sport. To społeczność, emocje, content, marki i ludzie, którzy wspólnie tworzą kolejne etapy tej drogi. Jeśli masz pomysł na współpracę, projekt lub wspólne działanie, napisz do mnie." />
+      <PageHero img="/img/hero/wspolpraca.webp" pos="50% 20%" eyebrow="Współpraca" title={<>Zbudujmy coś <span className="glowtext">dużego razem</span></>} text="Sport, społeczność i content w jednym projekcie, dopasowanym do Twojej marki.">
+        <div className="btn-row"><a href="#formularz" className="btn btn-primary">Porozmawiajmy</a></div>
+      </PageHero>
       <section className="sec-tight"><div className="wrap">
-        <Rv><Head eyebrow="#TEAMMATRIX · Zasięg" title={<>ARMIA MATRIXA™ <span className="glowtext">w liczbach</span></>} text="Łącznie profile MATRIXA skupiają ponad 110 tysięcy obserwujących i ponad 240 tysięcy polubień na TikToku." /></Rv>
+        <Head center title={<>Zasięg, który <span className="glowtext">pracuje</span></>} text="Ponad 110 tysięcy obserwujących i ponad 240 tysięcy polubień na TikToku." />
         <ReachStats />
       </div></section>
-      <section className="sec"><div className="wrap">
-        <Rv><Head eyebrow="#TEAMMATRIX · Możliwości" title={<>Co możemy <span className="glowtext">stworzyć?</span></>} text="Współpraca z ARMIA MATRIXA™ może być czymś więcej niż klasycznym sponsoringiem. Możemy połączyć sport, markę, content i społeczność w konkretny projekt dopasowany do Twojego biznesu." /></Rv>
-        <div className="grid g4">{COLLAB_OFFERS.map((o, i) => <Rv key={o.no} d={(i % 4) * 0.06}><div className="card card-hover" style={{ height: '100%' }}><span className="num">{o.no}</span><h3 className="h3" style={{ margin: '12px 0 10px', fontSize: 19 }}>{o.title}</h3><p className="muted" style={{ fontSize: 14.5 }}>{o.text}</p><span className="tag">{o.tag}</span></div></Rv>)}</div>
+      <section className="sec"><div className="halo l" aria-hidden="true" /><div className="wrap split split-top">
+        <div className="fq-l"><Head title={<>Co możemy <span className="glowtext">stworzyć</span></>} text="Coś więcej niż klasyczny sponsoring. Łączymy sport, markę i społeczność w konkretny projekt." /></div>
+        <div className="flist">{COLLAB_OFFERS.map((o, i) => <Rv key={o.no} from="r" d={(i % 3) * 0.05}><div className="frow"><span className="sq"><Icon n={IC[i]} size={22} /></span><div><h3>{o.title}</h3><p>{o.text}</p></div></div></Rv>)}</div>
       </div></section>
-      <section className="sec" id="formularz"><div className="wrap" style={{ maxWidth: 900 }}>
-        <Rv><Head eyebrow="#TEAMMATRIX · Kontakt" title={<>Porozmawiajmy <span className="glowtext">o współpracy</span></>} text="Masz markę, firmę, produkt, pomysł lub projekt, który może pasować do świata ARMIA MATRIXA™? Opisz mi swoją wizję. Zapoznam się ze zgłoszeniem i wrócę do Ciebie z konkretną odpowiedzią." /></Rv>
-        <Rv><div className="card"><CollabForm /></div></Rv>
+      <section className="sec" id="formularz"><div className="halo r" aria-hidden="true" /><div className="wrap form-split">
+        <div className="form-side">
+          <Head eyebrow="Zgłoszenie" title={<>Porozmawiajmy <span className="glowtext">o współpracy</span></>} />
+          <ol className="nx">{NEXT.map(([t, x], i) => <Rv key={t} from="l" d={i * 0.07}><li><i>{i + 1}</i><div><b>{t}</b><p>{x}</p></div></li></Rv>)}</ol>
+        </div>
+        <Rv from="r"><CollabForm /></Rv>
       </div></section>
     </>
   );

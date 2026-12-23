@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { BrandIcon } from '@/components/BrandIcon';
+import { Icon } from '@/components/Icons';
 
 const nf = new Intl.NumberFormat('pl-PL');
 
@@ -24,7 +26,7 @@ export function CountUp({ to, duration = 1800, suffix = '', prefix = '', compact
     io.observe(el);
     return () => { io.disconnect(); cancelAnimationFrame(raf); };
   }, [to, duration]);
-  const text = compact && n >= 10000 ? (n / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 }) + 'K' : nf.format(n);
+  const text = compact && n >= 10000 ? (n / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 }) + ' tys.' : nf.format(n);
   return <span ref={ref} className="countup">{prefix}{text}{suffix}</span>;
 }
 
@@ -62,7 +64,6 @@ export function SocialDashboard({ channels, likes }: { channels: Ch[]; likes: nu
   return (
     <div className="sdash">
       <div className="card sdash-main">
-        <div className="eyebrow">Zasięgi · #TEAMMATRIX</div>
         <div className="sdash-total glowtext"><CountUp to={total} suffix="+" /></div>
         <p className="muted" style={{ margin: '4px 0 0' }}>obserwujących w mediach społecznościowych</p>
         <div className="sdash-likes"><b><CountUp to={likes} suffix="+" compact /></b><span>polubień treści</span></div>
@@ -71,9 +72,9 @@ export function SocialDashboard({ channels, likes }: { channels: Ch[]; likes: nu
       <div className="sdash-bars">
         {channels.map((c) => (
           <a key={c.key} className="card card-hover sdash-ch" href={c.href} target="_blank" rel="noopener noreferrer">
-            <div className="sdash-ch-top"><span className="num">{c.label}</span><span className="link-arrow" style={{ fontSize: 11 }}>Obserwuj →</span></div>
+            <div className="sdash-ch-top"><span className={'bi ' + c.key}><BrandIcon n={c.key} size={21} /></span><Icon n="up" size={18} /></div>
             {c.value > 0 ? <b className="sdash-n"><CountUp to={c.value} suffix="+" /></b> : <b className="sdash-n sdash-n-soon">Dołącz</b>}
-            <div className="sdash-handle">{c.handle}</div>
+            <div className="sdash-handle">{c.label}, {c.handle}</div>
             <div className="bar"><i className="bar-fill" style={{ ['--w' as string]: c.value > 0 ? `${Math.max(8, (c.value / max) * 100)}%` : '0%' }} /></div>
           </a>
         ))}
@@ -86,7 +87,7 @@ export function CareerStats({ items }: { items: { label: string; to: number; suf
   return (
     <div className="career">
       {items.map((s) => (
-        <div className="card stat career-i" key={s.label}>
+        <div className="card career-i" key={s.label}>
           <b className="glowtext"><CountUp to={s.to} suffix={s.suffix} /></b>
           <span>{s.label}</span>
           {s.note && <small>{s.note}</small>}

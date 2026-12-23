@@ -2,8 +2,8 @@ import Link from 'next/link';
 
 export default function NotFound() {
   return (
-    <section className="page-hero" style={{ minHeight: '80svh', display: 'grid', alignItems: 'center' }}>
-      <div className="beam" aria-hidden="true" />
+    <section className="ph" style={{ minHeight: '80svh', display: 'grid', alignItems: 'center' }}>
+      
       <div className="wrap">
         <div className="eyebrow">404</div>
         <h1 className="display">Nie ma <span className="glowtext">takiej strony</span></h1>
